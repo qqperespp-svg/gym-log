@@ -6,6 +6,7 @@ import { exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { ExerciseProgressTile } from "@/components/exercise-progress-tile";
 import { PlanAgainButton } from "@/components/plan-again-button";
+import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -57,10 +58,13 @@ export default async function HistoryPage() {
       best: 0,
     };
     if (row.exerciseId) item.exerciseIds.add(row.exerciseId);
-    if (row.setId && row.completed === 1) {
+    if (row.setId) {
+      const done = isFlagOn(row.completed);
       item.sets += 1;
-      item.volume += (row.reps ?? 0) * (row.weight ?? 0);
-      item.best = Math.max(item.best, row.weight ?? 0);
+      if (done || item.status === "completed") {
+        item.volume += (row.reps ?? 0) * (row.weight ?? 0);
+        item.best = Math.max(item.best, row.weight ?? 0);
+      }
     }
     grouped.set(row.id, item);
   }
@@ -89,7 +93,7 @@ export default async function HistoryPage() {
     if (!row.exerciseId || !row.setId) continue;
     const wMap = workoutsData.get(row.id) ?? new Map<number, { volume: number; maxWeight: number }>();
     const eData = wMap.get(row.exerciseId) ?? { volume: 0, maxWeight: 0 };
-    if (row.completed === 1) {
+    if (isFlagOn(row.completed) || row.status === "completed") {
       eData.volume += (row.reps ?? 0) * (row.weight ?? 0);
       eData.maxWeight = Math.max(eData.maxWeight, row.weight ?? 0);
     }

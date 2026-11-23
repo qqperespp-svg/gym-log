@@ -5,6 +5,7 @@ import { WorkoutList } from "@/components/workout-list";
 import { db } from "@/db";
 import { exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function WorkoutsPage() {
       durationMinutes: workouts.durationMinutes,
       status: workouts.status,
       exerciseId: exercises.id,
+      plannedSets: exercises.sets,
       setId: exerciseSets.id,
       reps: exerciseSets.reps,
       weight: exerciseSets.weight,
@@ -37,6 +39,7 @@ export default async function WorkoutsPage() {
       durationMinutes: number;
       status: string;
       exerciseIds: Set<number>;
+      plannedFallback: Map<number, number>;
       totalSets: number;
       volume: number;
     }
@@ -49,19 +52,28 @@ export default async function WorkoutsPage() {
       durationMinutes: row.durationMinutes,
       status: row.status,
       exerciseIds: new Set<number>(),
+      plannedFallback: new Map<number, number>(),
       totalSets: 0,
       volume: 0,
     };
-    if (row.exerciseId) item.exerciseIds.add(row.exerciseId);
+    if (row.exerciseId) {
+      item.exerciseIds.add(row.exerciseId);
+      if (!item.plannedFallback.has(row.exerciseId)) {
+        item.plannedFallback.set(row.exerciseId, row.plannedSets ?? 0);
+      }
+    }
     if (row.setId) {
       item.totalSets += 1;
-      if (row.completed === 1) item.volume += (row.reps ?? 0) * (row.weight ?? 0);
+      if (isFlagOn(row.completed) || item.status === "completed") {
+        item.volume += (row.reps ?? 0) * (row.weight ?? 0);
+      }
     }
     grouped.set(row.id, item);
   }
-  const items = Array.from(grouped.values()).map(({ exerciseIds, ...item }) => ({
+  const items = Array.from(grouped.values()).map(({ exerciseIds, plannedFallback, totalSets, ...item }) => ({
     ...item,
     exerciseCount: exerciseIds.size,
+    totalSets: totalSets || Array.from(plannedFallback.values()).reduce((sum, n) => sum + n, 0),
   }));
 
   return (

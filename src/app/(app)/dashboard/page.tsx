@@ -27,6 +27,7 @@ import { StepsCard } from "@/components/steps-card";
 import { SleepCard } from "@/components/sleep-card";
 import { TodayGoalEditor } from "@/components/today-goal-editor";
 import { PlanAgainButton } from "@/components/plan-again-button";
+import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -135,7 +136,7 @@ export default async function DashboardPage({
     if (row.exerciseId) item.exerciseIds.add(row.exerciseId);
     if (row.setId) {
       item.sets += 1;
-      if (row.completed === 1) {
+      if (isFlagOn(row.completed) || item.status === "completed") {
         item.completedSets += 1;
         item.volume += (row.reps ?? 0) * (row.weight ?? 0);
         maxWeight = Math.max(maxWeight, row.weight ?? 0);

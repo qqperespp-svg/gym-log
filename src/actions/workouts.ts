@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { exerciseSets, exercises, workouts } from "@/db/schema";
 import { ensureExerciseDefinition } from "@/actions/exercises";
 import { requireUser } from "@/lib/auth";
+import { isFlagOn } from "@/lib/utils";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -390,7 +391,7 @@ export async function addSessionSetAction(
       weight: created.weight,
       rir: created.rir,
       note: created.note,
-      completed: created.completed === 1,
+      completed: isFlagOn(created.completed),
       isExtra: true,
     },
   };

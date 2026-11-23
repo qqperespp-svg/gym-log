@@ -15,6 +15,7 @@ import { PlanAgainButton } from "@/components/plan-again-button";
 import { db } from "@/db";
 import { exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export default async function WorkoutSessionPage({
       isExtra: exerciseSets.isExtra,
     })
     .from(exercises)
-    .innerJoin(exerciseSets, eq(exerciseSets.exerciseId, exercises.id))
+    .leftJoin(exerciseSets, eq(exerciseSets.exerciseId, exercises.id))
     .where(and(eq(exercises.workoutId, id), eq(exercises.skippedInSession, 0)))
     .orderBy(asc(exercises.position), asc(exerciseSets.setNumber));
   const items = Array.from(
@@ -74,16 +75,18 @@ export default async function WorkoutSessionPage({
             isExtra: boolean;
           }>,
         };
-        current.sets.push({
-          id: row.setId,
-          setNumber: row.setNumber,
-          reps: row.reps,
-          weight: row.weight,
-          rir: row.rir,
-          note: row.note,
-          completed: row.completed === 1,
-          isExtra: row.isExtra === 1,
-        });
+        if (row.setId) {
+          current.sets.push({
+            id: row.setId,
+            setNumber: row.setNumber ?? current.sets.length + 1,
+            reps: row.reps ?? 0,
+            weight: row.weight ?? 0,
+            rir: row.rir,
+            note: row.note,
+            completed: isFlagOn(row.completed),
+            isExtra: isFlagOn(row.isExtra),
+          });
+        }
         map.set(row.exerciseId, current);
         return map;
       }, new Map<number, { id: number; name: string; restSeconds: number; grp: string | null; notes: string; position: number; sets: Array<{ id: number; setNumber: number; reps: number; weight: number; rir: number | null; note: string | null; completed: boolean; isExtra: boolean }> }>())

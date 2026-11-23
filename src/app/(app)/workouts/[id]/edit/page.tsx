@@ -7,6 +7,7 @@ import { WorkoutForm } from "@/components/workout-form";
 import { db } from "@/db";
 import { exerciseDefinitions, exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { isFlagOn } from "@/lib/utils";
 import { getLastPerformance } from "@/lib/workout-data";
 
 export const dynamic = "force-dynamic";
@@ -80,7 +81,7 @@ export default async function EditWorkoutPage({
             weight: row.weight ?? 0,
             rir: row.rir,
             note: row.note ?? "",
-            completed: row.completed === 1,
+            completed: isFlagOn(row.completed),
           });
         map.set(row.exerciseId, current);
         return map;

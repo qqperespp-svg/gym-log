@@ -533,6 +533,74 @@ async function runSchemaSync(): Promise<void> {
           ALTER COLUMN calf_cm TYPE double precision USING calf_cm::double precision
       `,
     ],
+    [
+      "exercise_sets table",
+      sql`
+        CREATE TABLE IF NOT EXISTS exercise_sets (
+          id serial PRIMARY KEY,
+          exercise_id integer NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+          set_number integer NOT NULL,
+          reps integer NOT NULL DEFAULT 0,
+          weight double precision NOT NULL DEFAULT 0,
+          rir integer,
+          note text,
+          completed integer NOT NULL DEFAULT 0,
+          is_extra integer NOT NULL DEFAULT 0
+        )
+      `,
+    ],
+    [
+      "exercise_sets.exercise_id index",
+      sql`CREATE INDEX IF NOT EXISTS exercise_sets_exercise_idx ON exercise_sets (exercise_id)`,
+    ],
+    [
+      "backfill exercise_sets from exercises.sets",
+      sql`
+        INSERT INTO exercise_sets (exercise_id, set_number, reps, weight, completed, is_extra)
+        SELECT
+          e.id,
+          gs.n,
+          COALESCE(e.reps, 0),
+          COALESCE(e.weight, 0),
+          CASE WHEN w.status = 'completed' THEN 1 ELSE 0 END,
+          0
+        FROM exercises e
+        INNER JOIN workouts w ON w.id = e.workout_id
+        CROSS JOIN LATERAL generate_series(1, LEAST(GREATEST(COALESCE(e.sets, 0), 0), 30)) AS gs(n)
+        WHERE COALESCE(e.sets, 0) > 0
+          AND NOT EXISTS (
+            SELECT 1 FROM exercise_sets es WHERE es.exercise_id = e.id
+          )
+      `,
+    ],
+    [
+      "restore completed flags on finished workouts",
+      sql`
+        WITH empty_completed AS (
+          SELECT w.id AS workout_id
+          FROM workouts w
+          WHERE w.status = 'completed'
+            AND EXISTS (
+              SELECT 1
+              FROM exercises e
+              JOIN exercise_sets es ON es.exercise_id = e.id
+              WHERE e.workout_id = w.id
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM exercises e
+              JOIN exercise_sets es ON es.exercise_id = e.id
+              WHERE e.workout_id = w.id
+                AND es.completed = 1
+            )
+        )
+        UPDATE exercise_sets es
+        SET completed = 1
+        FROM exercises e, empty_completed ec
+        WHERE es.exercise_id = e.id
+          AND e.workout_id = ec.workout_id
+      `,
+    ],
   ];
 
   for (const [label, statement] of steps) {

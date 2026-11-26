@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { Columns2, Dumbbell, FileDown, Layers3, Ruler, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Columns2, Dumbbell, FileDown, Layers3, Ruler, UtensilsCrossed } from "lucide-react";
 import { db } from "@/db";
 import { workoutPrograms } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -55,6 +55,21 @@ export default async function ReportsPage() {
           Wszystkie raporty w jednym miejscu — trening, Micha i ciało.
         </p>
       </header>
+
+      <section className="panel p-5 sm:p-7">
+        <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">
+          <CalendarDays size={18} className="text-lime-400" /> Zbiorczy
+        </h2>
+        <p className="mb-5 text-sm text-slate-500">
+          Kombinacja wszystkich raportów — w jednym dniu trening, posiłki, pomiary i zdjęcia z tej daty.
+        </p>
+        <ReportCard
+          href="/raporty/print"
+          title="Raport dzienny"
+          description="Wszystkie dane z konkretnego dnia obok siebie, z filtrem okresu."
+          icon={CalendarDays}
+        />
+      </section>
 
       <section className="panel p-5 sm:p-7">
         <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">

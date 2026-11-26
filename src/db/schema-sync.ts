@@ -801,6 +801,26 @@ async function runSchemaSync(): Promise<void> {
           AND e.workout_id = ec.workout_id
       `,
     ],
+    [
+      "user_settings.analysis_goal",
+      sql`ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS analysis_goal text`,
+    ],
+    [
+      "analysis_messages",
+      sql`
+        CREATE TABLE IF NOT EXISTS analysis_messages (
+          id serial PRIMARY KEY,
+          user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          role varchar(16) NOT NULL,
+          content text NOT NULL,
+          created_at timestamp NOT NULL DEFAULT now()
+        )
+      `,
+    ],
+    [
+      "analysis_messages.user_id index",
+      sql`CREATE INDEX IF NOT EXISTS analysis_messages_user_idx ON analysis_messages (user_id)`,
+    ],
   ];
 
   for (const [label, statement] of steps) {

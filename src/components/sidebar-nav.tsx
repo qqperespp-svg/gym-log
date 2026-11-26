@@ -18,6 +18,7 @@ import {
   Plus,
   Ruler,
   Settings,
+  Sparkles,
   Sun,
   UtensilsCrossed,
   X,
@@ -79,6 +80,7 @@ export function SidebarNav({
     { href: "/nawodnienie", label: t(lang, "nav.hydration"), icon: Droplets },
     { href: "/history", label: t(lang, "nav.history"), icon: History },
     { href: "/raporty", label: t(lang, "nav.reports"), icon: FileText },
+    { href: "/analiza", label: t(lang, "nav.analysis"), icon: Sparkles },
     { href: "/settings", label: t(lang, "nav.settings"), icon: Settings },
   ];
 

@@ -346,8 +346,23 @@ export const userSettings = pgTable(
     accent: varchar("accent", { length: 12 }).notNull().default("lime"), // kolor motywu
     waterGoal: doublePrecision("water_goal").notNull().default(2.5), // litry dziennie
     reminders: text("reminders"), // JSON: [{type:'water'|'meal', time:'12:00'}]
+    analysisGoal: text("analysis_goal"), // cel, pod który EjAj prowadzi analizę
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
+);
+
+export const analysisMessages = pgTable(
+  "analysis_messages",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 16 }).notNull(), // user | assistant
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("analysis_messages_user_idx").on(table.userId)],
 );
 
 export const magicTokens = pgTable(
@@ -438,6 +453,7 @@ export type WaterLog = typeof waterLogs.$inferSelect;
 export type Recipe = typeof recipes.$inferSelect;
 export type ProgressPhoto = typeof progressPhotos.$inferSelect;
 export type UserSettings = typeof userSettings.$inferSelect;
+export type AnalysisMessage = typeof analysisMessages.$inferSelect;
 export type UserFavorite = typeof userFavorites.$inferSelect;
 export type MagicToken = typeof magicTokens.$inferSelect;
 export type Integration = typeof integrations.$inferSelect;

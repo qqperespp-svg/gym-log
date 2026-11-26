@@ -6,6 +6,7 @@ import { saveBodyAction, updateBodyAction } from "@/actions/body";
 import { BodyCharts } from "@/components/body-charts";
 import { ProgressPhotos } from "@/components/progress-photos";
 import { DeleteMeasurementButton } from "@/components/delete-measurement-button";
+import { ImportBodyPdf } from "@/components/import-body-pdf";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,8 @@ export default async function BodyPage({
           Pomiar zapisany. ✅
         </div>
       )}
+
+      <ImportBodyPdf />
 
       {editRow ? (
         <section className="panel p-5 sm:p-7">

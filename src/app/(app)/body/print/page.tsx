@@ -168,6 +168,25 @@ export default async function BodyPrintPage({
           <p className="text-sm text-slate-500">Brak pomiarów i zdjęć w wybranym okresie.</p>
         </section>
       )}
+      {measured.length > 0 && (
+        <pre className="mt-8 whitespace-pre-wrap break-all text-[7px] leading-tight text-slate-600">
+          {`GYMRAT_BODY_JSON:${JSON.stringify({
+            v: 1,
+            kind: "body",
+            entries: measured.map((row) => ({
+              date: dayKey(row.date),
+              weightKg: row.weightKg,
+              heightCm: row.heightCm,
+              chestCm: row.chestCm,
+              waistCm: row.waistCm,
+              hipCm: row.hipCm,
+              thighCm: row.thighCm,
+              bicepsCm: row.bicepsCm,
+              calfCm: row.calfCm,
+            })),
+          })}`}
+        </pre>
+      )}
     </div>
   );
 }

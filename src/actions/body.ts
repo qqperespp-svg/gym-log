@@ -67,6 +67,71 @@ export async function updateBodyAction(id: number, formData: FormData): Promise<
   redirect("/body?saved=1");
 }
 
+export type ImportBodyPdfState = { error?: string; imported?: number; skipped?: number } | undefined;
+
+export async function importBodyPdfAction(
+  _prev: ImportBodyPdfState,
+  formData: FormData,
+): Promise<ImportBodyPdfState> {
+  const user = await requireUser();
+  const file = formData.get("pdf");
+  if (!(file instanceof File) || file.size < 20) {
+    return { error: "Wybierz plik PDF z raportem ciała." };
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    return { error: "Plik PDF jest za duży (max 20 MB)." };
+  }
+  const { extractText } = await import("unpdf");
+  const { parseBodyReportText, sameMeasurement } = await import("@/lib/parse-body-pdf");
+  const { listBodyMeasurements } = await import("@/lib/body-guard");
+  let text = "";
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const extracted = await extractText(bytes, { mergePages: true });
+    text = Array.isArray(extracted.text) ? extracted.text.join("\n") : extracted.text;
+  } catch (error) {
+    console.error("[body] odczyt PDF:", error);
+    return { error: "Nie udało się odczytać PDF. Upewnij się, że to raport ciała z GYMRAT." };
+  }
+  const parsed = parseBodyReportText(text);
+  if (!parsed.length) {
+    return { error: "W PDF nie znaleziono pomiarów. To musi być raport Ciało (Drukuj / Zapisz PDF)." };
+  }
+  const existing = await listBodyMeasurements(user.id, "asc");
+  let imported = 0;
+  let skipped = 0;
+  for (const row of parsed) {
+    if (existing.some((item) => sameMeasurement(row, item))) {
+      skipped += 1;
+      continue;
+    }
+    const [created] = await db
+      .insert(bodyMeasurements)
+      .values({
+        userId: user.id,
+        weightKg: row.weightKg,
+        heightCm: row.heightCm,
+        chestCm: row.chestCm,
+        waistCm: row.waistCm,
+        hipCm: row.hipCm,
+        thighCm: row.thighCm,
+        bicepsCm: row.bicepsCm,
+        calfCm: row.calfCm,
+        date: row.date,
+      })
+      .returning();
+    if (created) {
+      await archiveMeasurement(created, "pdf-import").catch(() => {});
+      existing.push(created);
+      imported += 1;
+    }
+  }
+  revalidatePath("/body");
+  revalidatePath("/dashboard");
+  revalidatePath("/raporty");
+  return { imported, skipped };
+}
+
 export async function deleteBodyAction(id: number): Promise<void> {
   const user = await requireUser();
   const [row] = await db

@@ -4,6 +4,7 @@ import { Dumbbell, FileDown, Layers3, Ruler, UtensilsCrossed } from "lucide-reac
 import { db } from "@/db";
 import { workoutPrograms } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { ImportBodyPdf } from "@/components/import-body-pdf";
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +114,9 @@ export default async function ReportsPage() {
           description="Waga, obwody i fotki dopasowane do daty wpisu."
           icon={Ruler}
         />
+        <div className="mt-4">
+          <ImportBodyPdf />
+        </div>
       </section>
     </div>
   );

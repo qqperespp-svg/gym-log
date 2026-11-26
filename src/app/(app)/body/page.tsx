@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { listBodyMeasurements, listProgressPhotos } from "@/lib/body-guard";
 import { saveBodyAction, updateBodyAction } from "@/actions/body";
 import { BodyCharts } from "@/components/body-charts";
+import { BodyTabs } from "@/components/body-tabs";
 import { ProgressPhotos } from "@/components/progress-photos";
 import { DeleteMeasurementButton } from "@/components/delete-measurement-button";
 import { ImportBodyPdf } from "@/components/import-body-pdf";
@@ -54,10 +55,13 @@ export default async function BodyPage({
 
   return (
     <div className="space-y-7">
-      <header>
-        <p className="eyebrow">Pomiar ciała</p>
-        <h1 className="page-title">Ciało</h1>
-        <p className="mt-2 text-sm text-slate-500">Wzrost, waga i wymiary. Śledź progres z każdą sesją.</p>
+      <header className="space-y-4">
+        <div>
+          <p className="eyebrow">Pomiar ciała</p>
+          <h1 className="page-title">Ciało</h1>
+          <p className="mt-2 text-sm text-slate-500">Wzrost, waga i wymiary. Śledź progres z każdą sesją.</p>
+        </div>
+        <BodyTabs />
       </header>
 
       {params.saved === "1" && (
@@ -143,7 +147,7 @@ export default async function BodyPage({
 
       <section className="panel p-5 sm:p-7">
         <h2 className="font-extrabold text-white mb-1">Zdjęcia progresu</h2>
-        <p className="mb-4 text-sm text-slate-500">Fotki sylwetki przy pomiarach — porównanie „przed/po".</p>
+        <p className="mb-4 text-sm text-slate-500">Fotki sylwetki przy pomiarach — kliknij, żeby powiększyć.</p>
         <ProgressPhotos photos={photos} />
       </section>
 

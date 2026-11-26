@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { Dumbbell, FileDown, Layers3, Ruler, UtensilsCrossed } from "lucide-react";
+import { Columns2, Dumbbell, FileDown, Layers3, Ruler, UtensilsCrossed } from "lucide-react";
 import { db } from "@/db";
 import { workoutPrograms } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -108,12 +108,20 @@ export default async function ReportsPage() {
           <Ruler size={18} className="text-lime-400" /> Ciało
         </h2>
         <p className="mb-5 text-sm text-slate-500">Pomiary sylwetki ze zdjęciami z tej samej daty.</p>
-        <ReportCard
-          href="/body/print"
-          title="Pomiary i zdjęcia progresu"
-          description="Waga, obwody i fotki dopasowane do daty wpisu."
-          icon={Ruler}
-        />
+        <div className="space-y-3">
+          <ReportCard
+            href="/body/print"
+            title="Pomiary i zdjęcia progresu"
+            description="Waga, obwody i fotki dopasowane do daty wpisu."
+            icon={Ruler}
+          />
+          <ReportCard
+            href="/body/porownanie"
+            title="Porównanie dwóch wpisów"
+            description="Te same pomiary i zdjęcia z lewej i prawej — do pobrania jako PDF."
+            icon={Columns2}
+          />
+        </div>
         <div className="mt-4">
           <ImportBodyPdf />
         </div>

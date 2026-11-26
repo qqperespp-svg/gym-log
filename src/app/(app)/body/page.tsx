@@ -1,11 +1,8 @@
-import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Ruler, TrendingDown, TrendingUp } from "lucide-react";
-import { db } from "@/db";
-import { bodyMeasurements } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { listBodyMeasurements, listProgressPhotos } from "@/lib/body-guard";
 import { saveBodyAction, updateBodyAction } from "@/actions/body";
-import { progressPhotos } from "@/db/schema";
 import { BodyCharts } from "@/components/body-charts";
 import { ProgressPhotos } from "@/components/progress-photos";
 import { DeleteMeasurementButton } from "@/components/delete-measurement-button";
@@ -38,12 +35,8 @@ export default async function BodyPage({
   const user = await requireUser();
   const params = await searchParams;
   const editId = params.edit ? Number(params.edit) : 0;
-  const rows = await db
-    .select()
-    .from(bodyMeasurements)
-    .where(eq(bodyMeasurements.userId, user.id))
-    .orderBy(desc(bodyMeasurements.date));
-  const photos = await db.select().from(progressPhotos).where(eq(progressPhotos.userId, user.id)).orderBy(asc(progressPhotos.date));
+  const rows = await listBodyMeasurements(user.id, "desc");
+  const photos = await listProgressPhotos(user.id, "asc");
   const first = rows[rows.length - 1] ?? null;
   const latest = rows[0] ?? null;
   const editRow = editId > 0 ? (rows.find((row) => row.id === editId) ?? null) : null;

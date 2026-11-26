@@ -3,6 +3,7 @@
 import { db } from "@/db";
 import { dietGoals, dietLogs, dietVacations, foodProducts, progressPhotos, recipes, userFavorites } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { archivePhoto } from "@/lib/body-guard";
 import { WEEKDAYS, defaultMealName, kcalFromMacros, round1 } from "@/lib/diet";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -403,16 +404,28 @@ export async function addProgressPhotoAction(formData: FormData): Promise<void> 
   const photo = String(formData.get("photo") ?? "");
   if (!photo || photo.length > 400000) redirect("/body");
   const note = String(formData.get("note") ?? "").trim() || null;
-  await db.insert(progressPhotos).values({ userId: user.id, photo, note });
+  const [created] = await db.insert(progressPhotos).values({ userId: user.id, photo, note }).returning();
+  if (created) await archivePhoto(created, "insert").catch(() => {});
   revalidatePath("/body");
   redirect("/body?saved=1");
 }
 
 export async function deleteProgressPhotoAction(id: number): Promise<void> {
   const user = await requireUser();
-  await db
-    .delete(progressPhotos)
-    .where(and(eq(progressPhotos.id, id), eq(progressPhotos.userId, user.id)));
+  const [row] = await db
+    .select()
+    .from(progressPhotos)
+    .where(and(eq(progressPhotos.id, id), eq(progressPhotos.userId, user.id)))
+    .limit(1);
+  if (row) {
+    await archivePhoto(row, "delete").catch((error) => {
+      console.error("[body] archiwum zdjęcia:", error);
+    });
+    await db
+      .update(progressPhotos)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(progressPhotos.id, id), eq(progressPhotos.userId, user.id)));
+  }
   revalidatePath("/body");
 }
 

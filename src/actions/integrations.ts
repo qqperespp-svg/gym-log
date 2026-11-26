@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import { bodyMeasurements, fitnessLogs, integrations, sleepLogs } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, isNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -317,7 +317,7 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
       const existing = await db
         .select({ id: bodyMeasurements.id })
         .from(bodyMeasurements)
-        .where(and(eq(bodyMeasurements.userId, userId), eq(bodyMeasurements.date, todayStart)))
+        .where(and(eq(bodyMeasurements.userId, userId), eq(bodyMeasurements.date, todayStart), isNull(bodyMeasurements.deletedAt)))
         .limit(1);
       if (!existing.length) {
         await db.insert(bodyMeasurements).values({

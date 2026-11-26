@@ -186,6 +186,7 @@ export const bodyMeasurements = pgTable(
     calfCm: doublePrecision("calf_cm"),
     date: timestamp("date").notNull().defaultNow(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [index("body_measurements_user_idx").on(table.userId)],
 );
@@ -315,6 +316,7 @@ export const progressPhotos = pgTable(
     photo: text("photo"), // data URI (skompresowane zdjęcie)
     note: text("note"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [index("progress_photos_user_idx").on(table.userId)],
 );

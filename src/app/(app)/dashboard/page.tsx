@@ -15,7 +15,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { db } from "@/db";
-import { bodyMeasurements, dietGoals, dietLogs, dietVacations, exercises, exerciseSets, fitnessLogs, sleepLogs, userSettings, waterLogs, workouts } from "@/db/schema";
+import { dietGoals, dietLogs, dietVacations, exercises, exerciseSets, fitnessLogs, sleepLogs, userSettings, waterLogs, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { WEEKDAYS, isVacationDay, kcalFromGoal, startOfWeek, weekdayOf } from "@/lib/diet";
 import { dayHasScheduledTraining, resolveGoalForDay, scheduledTrainingDayKeys } from "@/lib/training-day";
@@ -27,6 +27,7 @@ import { StepsCard } from "@/components/steps-card";
 import { SleepCard } from "@/components/sleep-card";
 import { TodayGoalEditor } from "@/components/today-goal-editor";
 import { PlanAgainButton } from "@/components/plan-again-button";
+import { listBodyMeasurements } from "@/lib/body-guard";
 import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -179,12 +180,7 @@ export default async function DashboardPage({
   const firstName = user.name.split(" ")[0];
 
   // ---------- Wymiary ciała ----------
-  const measurementRows = await db
-    .select()
-    .from(bodyMeasurements)
-    .where(eq(bodyMeasurements.userId, user.id))
-    .orderBy(desc(bodyMeasurements.date))
-    .limit(100);
+  const measurementRows = (await listBodyMeasurements(user.id, "desc")).slice(0, 100);
   const firstMeasurement = measurementRows[measurementRows.length - 1] ?? null;
   const latestMeasurement = measurementRows[0] ?? null;
   const bodyMetrics = [

@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
 import { ArrowLeft } from "lucide-react";
-import { db } from "@/db";
-import { bodyMeasurements, progressPhotos } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { listBodyMeasurements, listProgressPhotos } from "@/lib/body-guard";
 import { PrintButton } from "@/components/print-button";
 
 export const dynamic = "force-dynamic";
@@ -39,16 +37,8 @@ export default async function BodyPrintPage({
   const inPeriod = (date: Date) => (!from || date >= from) && (!to || date <= to);
 
   const [measurements, photos] = await Promise.all([
-    db
-      .select()
-      .from(bodyMeasurements)
-      .where(eq(bodyMeasurements.userId, user.id))
-      .orderBy(asc(bodyMeasurements.date)),
-    db
-      .select()
-      .from(progressPhotos)
-      .where(eq(progressPhotos.userId, user.id))
-      .orderBy(asc(progressPhotos.date)),
+    listBodyMeasurements(user.id, "asc"),
+    listProgressPhotos(user.id, "asc"),
   ]);
 
   const measured = measurements.filter((row) => inPeriod(row.date));

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { asc, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { ArrowLeft } from "lucide-react";
 import { db } from "@/db";
-import { bodyMeasurements, dietGoals, dietLogs, dietVacations } from "@/db/schema";
+import { dietGoals, dietLogs, dietVacations } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { listBodyMeasurements } from "@/lib/body-guard";
 import { WEEKDAYS, formatMacro, isVacationDay, kcalFromGoal, parseMealNames, startOfWeek, vacationsOverlapping, weekdayOf } from "@/lib/diet";
 import { PrintButton } from "@/components/print-button";
 import { PrintVacationSection } from "@/components/print-vacation";
@@ -26,11 +27,7 @@ export default async function PrintMichaPage({
       .from(dietLogs)
       .where(eq(dietLogs.userId, user.id))
       .orderBy(desc(dietLogs.date), desc(dietLogs.id)),
-    db
-      .select()
-      .from(bodyMeasurements)
-      .where(eq(bodyMeasurements.userId, user.id))
-      .orderBy(asc(bodyMeasurements.date)),
+    listBodyMeasurements(user.id, "asc"),
     db.select().from(dietVacations).where(eq(dietVacations.userId, user.id)),
   ]);
   const goalByWeekday = new Map(goals.map((g) => [g.weekday, g]));

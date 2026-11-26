@@ -2,8 +2,9 @@ import Link from "next/link";
 import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
 import { ArrowLeft, CheckCircle2, Plus, Scale, TrendingDown, TrendingUp, Umbrella, UtensilsCrossed } from "lucide-react";
 import { db } from "@/db";
-import { bodyMeasurements, dietGoals, dietLogs, dietVacations, foodProducts, recipes, userFavorites, workouts, type DietLog } from "@/db/schema";
+import { dietGoals, dietLogs, dietVacations, foodProducts, recipes, userFavorites, workouts, type DietLog } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { listBodyMeasurements } from "@/lib/body-guard";
 import { WEEKDAYS, formatMacro, formatMacroTriplet, isVacationDay, kcalFromGoal, parseMealNames, startOfWeek, weekdayOf } from "@/lib/diet";
 import { dayHasScheduledTraining, resolveGoalForDay, scheduledTrainingDayKeys } from "@/lib/training-day";
 import { addFoodProductAction } from "@/actions/diet";
@@ -54,11 +55,7 @@ export default async function MichaPage({
       .from(foodProducts)
       // Wspólny katalog: wszystkie produkty (globalne + dodane przez użytkowników).
       .orderBy(asc(foodProducts.name)),
-    db
-      .select()
-      .from(bodyMeasurements)
-      .where(eq(bodyMeasurements.userId, user.id))
-      .orderBy(asc(bodyMeasurements.date)),
+    listBodyMeasurements(user.id, "asc"),
     db.select().from(recipes).where(eq(recipes.userId, user.id)).orderBy(asc(recipes.name)).limit(50),
     db.select().from(userFavorites).where(eq(userFavorites.userId, user.id)).limit(50),
     db.select().from(dietVacations).where(eq(dietVacations.userId, user.id)),

@@ -61,7 +61,7 @@ function atTen(year: number, month: number, day: number): Date {
   return new Date(year, month, day, 10, 0, 0, 0);
 }
 
-function parsePolishDate(text: string): Date | null {
+export function parsePolishDate(text: string): Date | null {
   const folded = fold(text).replace(/\s+/g, " ").trim();
   const long =
     folded.match(
@@ -227,6 +227,35 @@ export function parseBodyReportText(text: string): ParsedBodyMeasurement[] {
   const daily = parseDaily(explodeLayout(text));
   if (daily.length) return daily;
   return parseComparison(text);
+}
+
+export type ParsedBodyPhoto = { date: Date; photo: string };
+
+export function assignPhotoDates(
+  images: Array<{ width: number; height: number; y: number; dataUri: string }>,
+  dateMarks: Array<{ date: Date; y: number }>,
+  fallback: Date | null,
+): ParsedBodyPhoto[] {
+  const out: ParsedBodyPhoto[] = [];
+  for (const image of images) {
+    if (image.width < 80 || image.height < 80) continue;
+    if (image.dataUri.length > 900000) continue;
+    let date = fallback;
+    if (dateMarks.length) {
+      let best = dateMarks[0];
+      let bestDist = Math.abs(best.y - image.y);
+      for (const mark of dateMarks) {
+        const dist = Math.abs(mark.y - image.y);
+        if (dist < bestDist) {
+          best = mark;
+          bestDist = dist;
+        }
+      }
+      date = best.date;
+    }
+    if (date) out.push({ date, photo: image.dataUri });
+  }
+  return out;
 }
 
 export function dayKey(date: Date): string {

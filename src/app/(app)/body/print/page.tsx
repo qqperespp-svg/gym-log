@@ -168,7 +168,7 @@ export default async function BodyPrintPage({
           <p className="text-sm text-slate-500">Brak pomiarów i zdjęć w wybranym okresie.</p>
         </section>
       )}
-      {measured.length > 0 && (
+      {(measured.length > 0 || pictured.length > 0) && (
         <pre className="mt-8 whitespace-pre-wrap break-all text-[7px] leading-tight text-slate-600">
           {`GYMRAT_BODY_JSON:${JSON.stringify({
             v: 1,
@@ -183,6 +183,10 @@ export default async function BodyPrintPage({
               thighCm: row.thighCm,
               bicepsCm: row.bicepsCm,
               calfCm: row.calfCm,
+            })),
+            photos: pictured.map((row) => ({
+              date: dayKey(row.date),
+              note: row.note,
             })),
           })}`}
         </pre>

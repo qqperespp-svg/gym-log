@@ -10,7 +10,8 @@ export function ImportBodyPdf() {
     <section className="panel p-5 sm:p-7">
       <h2 className="mb-1 font-extrabold text-white">Przywróć z raportu PDF</h2>
       <p className="mb-5 text-sm text-slate-500">
-        Wgraj PDF z Raportów → Ciało. Wpisy zostaną <b className="text-slate-300">dodane</b> — nic nie kasujemy.
+        Wgraj PDF z Raportów → Ciało. Pomiary i zdjęcia (z datą z raportu) zostaną{" "}
+        <b className="text-slate-300">dodane</b> — nic nie kasujemy.
       </p>
       <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
@@ -21,16 +22,22 @@ export function ImportBodyPdf() {
           required
         />
         <button type="submit" disabled={pending} className="button-secondary shrink-0">
-          <FileUp size={16} /> {pending ? "Wczytuję…" : "Dodaj pomiary z PDF"}
+          <FileUp size={16} /> {pending ? "Wczytuję…" : "Dodaj pomiary i zdjęcia z PDF"}
         </button>
       </form>
       {state?.error ? (
         <p className="mt-3 text-sm text-rose-300">{state.error}</p>
       ) : null}
-      {state?.imported != null ? (
+      {state?.imported != null || state?.photosImported != null ? (
         <p className="mt-3 text-sm text-lime-200">
-          Dodano {state.imported} {state.imported === 1 ? "pomiar" : "pomiarów"}
-          {state.skipped ? ` · pominięto ${state.skipped} duplikat${state.skipped === 1 ? "" : "ów"}` : ""}.
+          Dodano {state.imported ?? 0} {(state.imported ?? 0) === 1 ? "pomiar" : "pomiarów"}
+          {(state.photosImported ?? 0) > 0
+            ? ` i ${state.photosImported} ${state.photosImported === 1 ? "zdjęcie" : "zdjęć"}`
+            : ""}
+          {state.skipped || state.photosSkipped
+            ? ` · pominięto duplikaty (${state.skipped ?? 0} pomiarów, ${state.photosSkipped ?? 0} zdjęć)`
+            : ""}
+          .
         </p>
       ) : null}
     </section>

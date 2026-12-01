@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     .where(eq(analysisMessages.userId, user.id))
     .orderBy(desc(analysisMessages.createdAt))
     .limit(6);
-  const history = recent.reverse().map((m) => `${m.role === "user" ? "Użytkownik" : "EjAj"}: ${m.content.slice(0, 400)}`);
+  const history = recent.reverse().map((m) => `${m.role === "user" ? "Użytkownik" : "EjAj"}: ${m.content.slice(0, 2500)}`);
 
   const prompt = [
     ANALYSIS_PROMPT,
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
 
   let reply = "";
   let source: "gemini" | "local" = "local";
-  const ai = await generateGeminiText(prompt, { maxOutputTokens: 1600, temperature: 0.3 });
+  const ai = await generateGeminiText(prompt, { maxOutputTokens: 8192, temperature: 0.35 });
   if (ai.ok) {
     reply = ai.text;
     source = "gemini";

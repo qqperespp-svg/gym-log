@@ -7,20 +7,26 @@ import { clearAnalysisAction, saveAnalysisGoalAction } from "@/actions/analysis"
 import type { AnalysisMessage } from "@/db/schema";
 
 function AnalysisBody({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
+  const blocks = text
+    .replace(/\r\n/g, "\n")
+    .split(/\n(?=(?:WERDYKT|CO DZIAŁA|LUKI|ZALECENIA)\b)/i)
+    .map((block) => block.trim())
+    .filter(Boolean);
   return (
-    <div className="space-y-3 text-sm leading-relaxed text-slate-200">
+    <div className="space-y-4 text-sm leading-relaxed text-slate-200">
       {blocks.map((block, i) => {
         const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
         if (!lines.length) return null;
         const head = lines[0];
-        if (/^(WERDYKT|CO DZIAŁA|LUKI|ZALECENIA)\s*$/i.test(head)) {
+        if (/^(WERDYKT|CO DZIAŁA|LUKI|ZALECENIA)\b/i.test(head)) {
+          const title = head.replace(/:.*$/, "").trim();
+          const rest = /^WERDYKT|CO DZIAŁA|LUKI|ZALECENIA$/i.test(head) ? lines.slice(1) : [head.replace(/^(WERDYKT|CO DZIAŁA|LUKI|ZALECENIA)\s*:?\s*/i, ""), ...lines.slice(1)].filter(Boolean);
           return (
             <div key={i}>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-lime-400">{head}</p>
-              <div className="mt-1.5 space-y-1">
-                {lines.slice(1).map((line, j) => (
-                  <p key={j} className="text-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-lime-400">{title}</p>
+              <div className="mt-1.5 space-y-1.5">
+                {rest.map((line, j) => (
+                  <p key={j} className="whitespace-pre-wrap text-slate-200">
                     {line.replace(/^[-*]\s+/, "• ")}
                   </p>
                 ))}
@@ -29,9 +35,11 @@ function AnalysisBody({ text }: { text: string }) {
           );
         }
         return (
-          <div key={i} className="space-y-1">
+          <div key={i} className="space-y-1.5">
             {lines.map((line, j) => (
-              <p key={j}>{line.replace(/^[-*]\s+/, "• ")}</p>
+              <p key={j} className="whitespace-pre-wrap">
+                {line.replace(/^[-*]\s+/, "• ")}
+              </p>
             ))}
           </div>
         );

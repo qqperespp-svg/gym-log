@@ -17,6 +17,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useFormStatus } from "react-dom";
+import { ExerciseSetupPhoto } from "@/components/exercise-setup-photo";
 import type {
   AddSetResult,
   AutosaveResult,
@@ -35,7 +36,15 @@ type SetRow = {
   completed: boolean;
   isExtra: boolean;
 };
-type ExerciseRow = { id: number; name: string; restSeconds: number; grp: string | null; notes: string; sets: SetRow[] };
+type ExerciseRow = {
+  id: number;
+  name: string;
+  restSeconds: number;
+  grp: string | null;
+  notes: string;
+  setupPhoto: string | null;
+  sets: SetRow[];
+};
 type SaveStatus =
   | { status: "idle" }
   | { status: "dirty" }
@@ -85,6 +94,7 @@ export function WorkoutSession({
   removeSet,
   addExercise,
   replaceExercise,
+  workoutId,
   initial,
   initialWorkoutNotes,
 }: {
@@ -113,6 +123,7 @@ export function WorkoutSession({
     exerciseId: number,
     input: { name: string; sets?: number; reps?: number; weight?: number; restSeconds?: number },
   ) => Promise<{ error: string } | { exercise: ExerciseRow }>;
+  workoutId: number;
   initial: ExerciseRow[];
   initialWorkoutNotes?: string;
 }) {
@@ -461,6 +472,17 @@ export function WorkoutSession({
               </h2>
             </div>
             <div className="flex items-center gap-3">
+              <ExerciseSetupPhoto
+                workoutId={workoutId}
+                exerciseId={exercise.id}
+                exerciseName={exercise.name}
+                photo={exercise.setupPhoto}
+                onChange={(setupPhoto) =>
+                  setItems((current) =>
+                    current.map((item) => (item.id === exercise.id ? { ...item, setupPhoto } : item)),
+                  )
+                }
+              />
               <span className="hidden text-xs text-slate-500 sm:block">Przerwa {exercise.restSeconds}s</span>
               {replaceExercise && (
                 <button

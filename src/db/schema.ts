@@ -56,6 +56,7 @@ export const exerciseDefinitions = pgTable(
     muscleGroup: varchar("muscle_group", { length: 60 }).notNull(),
     equipment: varchar("equipment", { length: 80 }).notNull().default("Inne"),
     isCustom: integer("is_custom").notNull().default(0),
+    setupPhoto: text("setup_photo"), // data URI — ustawienie sprzętu
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { exerciseSets, exercises, workouts } from "@/db/schema";
+import { exerciseDefinitions, exerciseSets, exercises, workouts } from "@/db/schema";
 import { ensureExerciseDefinition } from "@/actions/exercises";
 import { requireUser } from "@/lib/auth";
 import { isFlagOn } from "@/lib/utils";
@@ -482,6 +482,7 @@ export type SessionExerciseResult =
         restSeconds: number;
         grp: null;
         notes: string;
+        setupPhoto: string | null;
         sets: Array<{
           id: number;
           setNumber: number;
@@ -495,6 +496,52 @@ export type SessionExerciseResult =
       };
     };
 
+export type SetupPhotoResult = { error: string } | { photo: string | null };
+
+/** Zapisuje zdjęcie ustawienia sprzętu przy ćwiczeniu w katalogu (wraca przy kolejnych treningach). */
+export async function saveExerciseSetupPhotoAction(
+  workoutId: number,
+  exerciseId: number,
+  photo: string | null,
+): Promise<SetupPhotoResult> {
+  const user = await requireUser();
+  const [row] = await db
+    .select({
+      id: exercises.id,
+      name: exercises.name,
+      exerciseDefinitionId: exercises.exerciseDefinitionId,
+    })
+    .from(exercises)
+    .innerJoin(workouts, eq(workouts.id, exercises.workoutId))
+    .where(
+      and(eq(exercises.id, exerciseId), eq(exercises.workoutId, workoutId), eq(workouts.userId, user.id)),
+    )
+    .limit(1);
+  if (!row) return { error: "Nie znaleziono ćwiczenia." };
+
+  let photoValue: string | null = null;
+  if (photo) {
+    if (!photo.startsWith("data:image/") || photo.length > 2_500_000) {
+      return { error: "Zdjęcie jest za duże albo w nieobsługiwanym formacie." };
+    }
+    photoValue = photo;
+  }
+
+  let definitionId = row.exerciseDefinitionId;
+  if (!definitionId) {
+    definitionId = await ensureExerciseDefinition(user.id, row.name);
+    if (!definitionId) return { error: "Nie udało się przypisać ćwiczenia do katalogu." };
+    await db.update(exercises).set({ exerciseDefinitionId: definitionId }).where(eq(exercises.id, row.id));
+  }
+
+  await db
+    .update(exerciseDefinitions)
+    .set({ setupPhoto: photoValue })
+    .where(and(eq(exerciseDefinitions.id, definitionId), eq(exerciseDefinitions.userId, user.id)));
+  revalidatePath("/exercises");
+  return { photo: photoValue };
+}
+
 /** Dodaje ćwiczenie wyłącznie do bieżącej sesji — nie zmienia programu. */
 export async function addSessionExerciseAction(
   workoutId: number,
@@ -505,6 +552,13 @@ export async function addSessionExerciseAction(
   const name = input.name.trim().slice(0, 255);
   if (!workout || !name) return { error: "Nieprawidłowa sesja lub nazwa ćwiczenia." };
   const definitionId = await ensureExerciseDefinition(user.id, name);
+  const [definition] = definitionId
+    ? await db
+        .select({ setupPhoto: exerciseDefinitions.setupPhoto })
+        .from(exerciseDefinitions)
+        .where(eq(exerciseDefinitions.id, definitionId))
+        .limit(1)
+    : [];
   const created = await db.transaction(async (tx) => {
     const existing = await tx
       .select({ position: exercises.position })
@@ -557,6 +611,7 @@ export async function addSessionExerciseAction(
       restSeconds: exercise.restSeconds,
       grp: null,
       notes: "",
+      setupPhoto: definition?.setupPhoto ?? null,
       sets: setRows,
     };
   });

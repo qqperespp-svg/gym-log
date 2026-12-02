@@ -8,11 +8,13 @@ export function PhotoLightbox({
   src,
   date,
   note,
+  alt,
   onClose,
 }: {
   src: string;
   date?: string | Date | null;
   note?: string | null;
+  alt?: string;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -40,7 +42,7 @@ export function PhotoLightbox({
       </button>
       <figure className="max-h-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="Podgląd zdjęcia sylwetki" className="max-h-[80vh] w-full rounded-2xl object-contain" />
+        <img src={src} alt={alt ?? "Podgląd zdjęcia"} className="max-h-[80vh] w-full rounded-2xl object-contain" />
         <figcaption className="mt-3 text-center text-sm text-slate-300">
           {date ? formatBodyDate(date) : "Zdjęcie"}
           {note ? ` · ${note}` : ""}

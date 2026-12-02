@@ -821,6 +821,10 @@ async function runSchemaSync(): Promise<void> {
       "analysis_messages.user_id index",
       sql`CREATE INDEX IF NOT EXISTS analysis_messages_user_idx ON analysis_messages (user_id)`,
     ],
+    [
+      "exercise_definitions.setup_photo",
+      sql`ALTER TABLE exercise_definitions ADD COLUMN IF NOT EXISTS setup_photo text`,
+    ],
   ];
 
   for (const [label, statement] of steps) {

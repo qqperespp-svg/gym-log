@@ -13,7 +13,7 @@ import {
 import { WorkoutSession } from "@/components/workout-session";
 import { PlanAgainButton } from "@/components/plan-again-button";
 import { db } from "@/db";
-import { exercises, exerciseSets, workouts } from "@/db/schema";
+import { exerciseDefinitions, exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { isFlagOn } from "@/lib/utils";
 
@@ -41,6 +41,7 @@ export default async function WorkoutSessionPage({
       grp: exercises.grp,
       notes: exercises.notes,
       position: exercises.position,
+      setupPhoto: exerciseDefinitions.setupPhoto,
       setId: exerciseSets.id,
       setNumber: exerciseSets.setNumber,
       reps: exerciseSets.reps,
@@ -52,6 +53,7 @@ export default async function WorkoutSessionPage({
     })
     .from(exercises)
     .leftJoin(exerciseSets, eq(exerciseSets.exerciseId, exercises.id))
+    .leftJoin(exerciseDefinitions, eq(exerciseDefinitions.id, exercises.exerciseDefinitionId))
     .where(and(eq(exercises.workoutId, id), eq(exercises.skippedInSession, 0)))
     .orderBy(asc(exercises.position), asc(exerciseSets.setNumber));
   const items = Array.from(
@@ -64,6 +66,7 @@ export default async function WorkoutSessionPage({
           grp: row.grp ?? null,
           notes: row.notes ?? "",
           position: row.position,
+          setupPhoto: row.setupPhoto ?? null,
           sets: [] as Array<{
             id: number;
             setNumber: number;
@@ -89,7 +92,7 @@ export default async function WorkoutSessionPage({
         }
         map.set(row.exerciseId, current);
         return map;
-      }, new Map<number, { id: number; name: string; restSeconds: number; grp: string | null; notes: string; position: number; sets: Array<{ id: number; setNumber: number; reps: number; weight: number; rir: number | null; note: string | null; completed: boolean; isExtra: boolean }> }>())
+      }, new Map<number, { id: number; name: string; restSeconds: number; grp: string | null; notes: string; position: number; setupPhoto: string | null; sets: Array<{ id: number; setNumber: number; reps: number; weight: number; rir: number | null; note: string | null; completed: boolean; isExtra: boolean }> }>())
       .values(),
   ).sort((a, b) => a.position - b.position);
   return (
@@ -130,6 +133,7 @@ export default async function WorkoutSessionPage({
         removeSet={removeSessionSetAction.bind(null, id)}
         addExercise={addSessionExerciseAction.bind(null, id)}
         replaceExercise={replaceSessionExerciseAction.bind(null, id)}
+        workoutId={id}
         initial={items}
         initialWorkoutNotes={workout.notes ?? ""}
       />

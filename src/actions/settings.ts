@@ -6,12 +6,13 @@ import {
   dietGoals,
   dietLogs,
   foodProducts,
+  progressPhotos,
   userSettings,
   waterLogs,
   workouts,
 } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
-import { WEEKDAYS, kcalFromMacros } from "@/lib/diet";
+import { WEEKDAYS, gramsFromKcalPercents, kcalFromMacros } from "@/lib/diet";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -67,12 +68,8 @@ export async function saveTdeeAction(formData: FormData): Promise<void> {
   const restKcal = Math.round(base / 10) * 10;
   const trainingKcal = restKcal + trainingBonus;
 
-  const total = proteinPct + carbsPct + fatPct || 1;
-  const macros = (kcal: number) => ({
-    protein: Math.round((kcal * (proteinPct / total)) / 4),
-    fat: Math.round((kcal * (fatPct / total)) / 9),
-    carbs: Math.round((kcal * (carbsPct / total)) / 4),
-  });
+  const macros = (kcal: number) =>
+    gramsFromKcalPercents(kcal, { protein: proteinPct, fat: fatPct, carbs: carbsPct });
 
   // Istniejące flagi treningowy/wolny per dzień tygodnia.
   const existing = await db.select().from(dietGoals).where(eq(dietGoals.userId, user.id));
@@ -81,7 +78,17 @@ export async function saveTdeeAction(formData: FormData): Promise<void> {
   for (const { n } of WEEKDAYS) {
     const isTraining = trainingByDay.get(n) ?? false;
     const kcal = isTraining ? trainingKcal : restKcal;
-    const m = macros(kcal);
+    const proteinKey = isTraining ? "trainingProtein" : "restProtein";
+    const fatKey = isTraining ? "trainingFat" : "restFat";
+    const carbsKey = isTraining ? "trainingCarbs" : "restCarbs";
+    const manualProtein = Number(formData.get(proteinKey));
+    const manualFat = Number(formData.get(fatKey));
+    const manualCarbs = Number(formData.get(carbsKey));
+    const useManual = [manualProtein, manualFat, manualCarbs].every((v) => Number.isFinite(v) && v > 0);
+    const m = useManual
+      ? { protein: manualProtein, fat: manualFat, carbs: manualCarbs }
+      : macros(kcal);
+    const kcalGoal = kcalFromMacros(m.protein, m.fat, m.carbs);
     await db
       .insert(dietGoals)
       .values({
@@ -90,7 +97,7 @@ export async function saveTdeeAction(formData: FormData): Promise<void> {
         protein: m.protein,
         fat: m.fat,
         carbs: m.carbs,
-        kcalGoal: kcal,
+        kcalGoal,
         trainingDay: isTraining ? 1 : 0,
         meals: 3,
         mealNames: JSON.stringify(["Śniadanie", "Obiad", "Kolacja"]),
@@ -101,7 +108,7 @@ export async function saveTdeeAction(formData: FormData): Promise<void> {
           protein: m.protein,
           fat: m.fat,
           carbs: m.carbs,
-          kcalGoal: kcal,
+          kcalGoal,
           trainingDay: isTraining ? 1 : 0,
           meals: 3,
           mealNames: JSON.stringify(["Śniadanie", "Obiad", "Kolacja"]),
@@ -117,12 +124,14 @@ export async function saveTdeeAction(formData: FormData): Promise<void> {
 /** Eksport danych użytkownika jako JSON (do pobrania). */
 export async function exportDataAction(): Promise<string> {
   const user = await requireUser();
-  const [measurements, meals, goals, products, water, workoutsRows] = await Promise.all([
-    db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, user.id)),
+  const { listBodyMeasurements, listProgressPhotos } = await import("@/lib/body-guard");
+  const [measurements, meals, goals, products, water, photos, workoutsRows] = await Promise.all([
+    listBodyMeasurements(user.id, "asc"),
     db.select().from(dietLogs).where(eq(dietLogs.userId, user.id)),
     db.select().from(dietGoals).where(eq(dietGoals.userId, user.id)),
     db.select().from(foodProducts).where(eq(foodProducts.userId, user.id)),
     db.select().from(waterLogs).where(eq(waterLogs.userId, user.id)),
+    listProgressPhotos(user.id, "asc"),
     db.select().from(workouts).where(eq(workouts.userId, user.id)),
   ]);
   const payload = {
@@ -134,6 +143,7 @@ export async function exportDataAction(): Promise<string> {
     dietGoals: goals,
     customProducts: products,
     waterLogs: water,
+    progressPhotos: photos,
     workouts: workoutsRows,
   };
   return JSON.stringify(payload, null, 2);
@@ -151,9 +161,21 @@ export async function importDataAction(formData: FormData): Promise<void> {
     redirect("/settings?error=1");
   }
 
-  if (Array.isArray(parsed.measurements)) {
-    await db.delete(bodyMeasurements).where(eq(bodyMeasurements.userId, user.id));
+  if (Array.isArray(parsed.measurements) && parsed.measurements.length > 0) {
+    const { archiveMeasurement, listBodyMeasurements } = await import("@/lib/body-guard");
+    const existing = await listBodyMeasurements(user.id, "asc");
+    for (const row of existing) {
+      await archiveMeasurement(row, "import").catch(() => {});
+    }
     for (const m of parsed.measurements) {
+      const date = m.date ? new Date(m.date) : new Date();
+      const duplicate = existing.some(
+        (row) =>
+          row.date.getTime() === date.getTime() &&
+          row.weightKg === (m.weightKg ?? null) &&
+          row.waistCm === (m.waistCm ?? null),
+      );
+      if (duplicate) continue;
       await db.insert(bodyMeasurements).values({
         userId: user.id,
         weightKg: m.weightKg ?? null,
@@ -164,11 +186,28 @@ export async function importDataAction(formData: FormData): Promise<void> {
         thighCm: m.thighCm ?? null,
         bicepsCm: m.bicepsCm ?? null,
         calfCm: m.calfCm ?? null,
-        date: m.date ? new Date(m.date) : new Date(),
+        date,
       });
     }
   }
-  if (Array.isArray(parsed.dietLogs)) {
+  if (Array.isArray(parsed.progressPhotos) && parsed.progressPhotos.length > 0) {
+    const { archivePhoto, listProgressPhotos } = await import("@/lib/body-guard");
+    const existingPhotos = await listProgressPhotos(user.id, "asc");
+    for (const row of existingPhotos) {
+      await archivePhoto(row, "import").catch(() => {});
+    }
+    for (const p of parsed.progressPhotos) {
+      if (!p?.photo) continue;
+      if (existingPhotos.some((row) => row.photo === p.photo)) continue;
+      await db.insert(progressPhotos).values({
+        userId: user.id,
+        photo: String(p.photo),
+        note: p.note ?? null,
+        date: p.date ? new Date(p.date) : new Date(),
+      });
+    }
+  }
+  if (Array.isArray(parsed.dietLogs) && parsed.dietLogs.length > 0) {
     await db.delete(dietLogs).where(eq(dietLogs.userId, user.id));
     for (const l of parsed.dietLogs) {
       await db.insert(dietLogs).values({
@@ -206,7 +245,7 @@ export async function importDataAction(formData: FormData): Promise<void> {
         });
     }
   }
-  if (Array.isArray(parsed.waterLogs)) {
+  if (Array.isArray(parsed.waterLogs) && parsed.waterLogs.length > 0) {
     await db.delete(waterLogs).where(eq(waterLogs.userId, user.id));
     for (const w of parsed.waterLogs) {
       await db.insert(waterLogs).values({

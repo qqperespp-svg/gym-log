@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { ExerciseProgressTile } from "@/components/exercise-progress-tile";
+import { PlanAgainButton } from "@/components/plan-again-button";
+import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -56,38 +58,42 @@ export default async function HistoryPage() {
       best: 0,
     };
     if (row.exerciseId) item.exerciseIds.add(row.exerciseId);
-    if (row.setId && row.completed === 1) {
+    if (row.setId) {
+      const done = isFlagOn(row.completed);
       item.sets += 1;
-      item.volume += (row.reps ?? 0) * (row.weight ?? 0);
-      item.best = Math.max(item.best, row.weight ?? 0);
+      if (done || item.status === "completed") {
+        item.volume += (row.reps ?? 0) * (row.weight ?? 0);
+        item.best = Math.max(item.best, row.weight ?? 0);
+      }
     }
     grouped.set(row.id, item);
   }
   const sessions = Array.from(grouped.values()).filter((item) => item.status === "completed");
+  const completedRows = rows.filter((row) => row.status === "completed");
   const chartData = sessions.slice(0, 8).reverse();
   const maxVolume = Math.max(...chartData.map((item) => item.volume), 1);
   const totalVolume = sessions.reduce((sum, item) => sum + item.volume, 0);
   const totalMinutes = sessions.reduce((sum, item) => sum + item.duration, 0);
   // Progres per-ćwiczenie: liczba serii + objętość/maksymalny ciężar w każdym treningu.
-  const totalSetsMap = new Map<number, number>();
+  const totalSetsMap = new Map<string, { id: number; name: string; totalSets: number }>();
   const exerciseNames = new Map<number, string>();
-  for (const row of rows) {
+  for (const row of completedRows) {
     if (row.exerciseId) {
-      exerciseNames.set(row.exerciseId, row.exerciseName ?? "Brak nazwy");
-      totalSetsMap.set(row.exerciseId, (totalSetsMap.get(row.exerciseId) ?? 0) + (row.setId ? 1 : 0));
+      const name = row.exerciseName ?? "Brak nazwy";
+      exerciseNames.set(row.exerciseId, name);
+      const key = name.trim().toLocaleLowerCase("pl-PL");
+      const current = totalSetsMap.get(key) ?? { id: totalSetsMap.size + 1, name, totalSets: 0 };
+      current.totalSets += row.setId ? 1 : 0;
+      totalSetsMap.set(key, current);
     }
   }
-  const exercisesData = Array.from(totalSetsMap.entries()).map(([id, totalSets]) => ({
-    id,
-    name: exerciseNames.get(id) ?? "Brak nazwy",
-    totalSets,
-  }));
+  const exercisesData = Array.from(totalSetsMap.values());
   const workoutsData = new Map<number, Map<number, { volume: number; maxWeight: number }>>();
-  for (const row of rows) {
+  for (const row of completedRows) {
     if (!row.exerciseId || !row.setId) continue;
     const wMap = workoutsData.get(row.id) ?? new Map<number, { volume: number; maxWeight: number }>();
     const eData = wMap.get(row.exerciseId) ?? { volume: 0, maxWeight: 0 };
-    if (row.completed === 1) {
+    if (isFlagOn(row.completed) || row.status === "completed") {
       eData.volume += (row.reps ?? 0) * (row.weight ?? 0);
       eData.maxWeight = Math.max(eData.maxWeight, row.weight ?? 0);
     }
@@ -102,6 +108,7 @@ export default async function HistoryPage() {
       exerciseIds: Array.from(eMap.keys()),
       exercises: Array.from(eMap.entries()).map(([exerciseId, data]) => ({
         exerciseId,
+        name: exerciseNames.get(exerciseId) ?? "Brak nazwy",
         volume: data.volume,
         maxWeight: data.maxWeight,
       })),
@@ -219,9 +226,12 @@ export default async function HistoryPage() {
                     </td>
                     <td>{item.best} kg</td>
                     <td>
-                      <Link href={`/workouts/${item.id}/session`} className="icon-button">
-                        <ArrowUpRight size={16} />
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        <PlanAgainButton workoutId={item.id} variant="compact" />
+                        <Link href={`/workouts/${item.id}/session`} className="icon-button" aria-label="Otwórz trening">
+                          <ArrowUpRight size={16} />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -5,13 +5,17 @@ import { notFound } from "next/navigation";
 import {
   addSessionSetAction,
   removeSessionSetAction,
+  addSessionExerciseAction,
+  replaceSessionExerciseAction,
   autosaveSessionAction,
   saveWorkoutSessionAction,
 } from "@/actions/workouts";
 import { WorkoutSession } from "@/components/workout-session";
+import { PlanAgainButton } from "@/components/plan-again-button";
 import { db } from "@/db";
-import { exercises, exerciseSets, workouts } from "@/db/schema";
+import { exerciseDefinitions, exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +39,9 @@ export default async function WorkoutSessionPage({
       name: exercises.name,
       restSeconds: exercises.restSeconds,
       grp: exercises.grp,
+      notes: exercises.notes,
       position: exercises.position,
+      setupPhoto: exerciseDefinitions.setupPhoto,
       setId: exerciseSets.id,
       setNumber: exerciseSets.setNumber,
       reps: exerciseSets.reps,
@@ -46,8 +52,9 @@ export default async function WorkoutSessionPage({
       isExtra: exerciseSets.isExtra,
     })
     .from(exercises)
-    .innerJoin(exerciseSets, eq(exerciseSets.exerciseId, exercises.id))
-    .where(eq(exercises.workoutId, id))
+    .leftJoin(exerciseSets, eq(exerciseSets.exerciseId, exercises.id))
+    .leftJoin(exerciseDefinitions, eq(exerciseDefinitions.id, exercises.exerciseDefinitionId))
+    .where(and(eq(exercises.workoutId, id), eq(exercises.skippedInSession, 0)))
     .orderBy(asc(exercises.position), asc(exerciseSets.setNumber));
   const items = Array.from(
     rows
@@ -57,7 +64,9 @@ export default async function WorkoutSessionPage({
           name: row.name,
           restSeconds: row.restSeconds,
           grp: row.grp ?? null,
+          notes: row.notes ?? "",
           position: row.position,
+          setupPhoto: row.setupPhoto ?? null,
           sets: [] as Array<{
             id: number;
             setNumber: number;
@@ -69,19 +78,21 @@ export default async function WorkoutSessionPage({
             isExtra: boolean;
           }>,
         };
-        current.sets.push({
-          id: row.setId,
-          setNumber: row.setNumber,
-          reps: row.reps,
-          weight: row.weight,
-          rir: row.rir,
-          note: row.note,
-          completed: row.completed === 1,
-          isExtra: row.isExtra === 1,
-        });
+        if (row.setId) {
+          current.sets.push({
+            id: row.setId,
+            setNumber: row.setNumber ?? current.sets.length + 1,
+            reps: row.reps ?? 0,
+            weight: row.weight ?? 0,
+            rir: row.rir,
+            note: row.note,
+            completed: isFlagOn(row.completed),
+            isExtra: isFlagOn(row.isExtra),
+          });
+        }
         map.set(row.exerciseId, current);
         return map;
-      }, new Map<number, { id: number; name: string; restSeconds: number; grp: string | null; position: number; sets: Array<{ id: number; setNumber: number; reps: number; weight: number; rir: number | null; note: string | null; completed: boolean; isExtra: boolean }> }>())
+      }, new Map<number, { id: number; name: string; restSeconds: number; grp: string | null; notes: string; position: number; setupPhoto: string | null; sets: Array<{ id: number; setNumber: number; reps: number; weight: number; rir: number | null; note: string | null; completed: boolean; isExtra: boolean }> }>())
       .values(),
   ).sort((a, b) => a.position - b.position);
   return (
@@ -106,22 +117,25 @@ export default async function WorkoutSessionPage({
               })}
             </p>
           </div>
-          <Link href={`/workouts/${id}/edit`} className="button-secondary self-start">
-            <Edit3 size={17} /> Edytuj plan
-          </Link>
+          <div className="flex flex-wrap gap-2 self-start">
+            <PlanAgainButton workoutId={id} variant={workout.status === "completed" ? "primary" : "secondary"} />
+            <Link href={`/workouts/${id}/edit`} className="button-secondary">
+              <Edit3 size={17} /> Edytuj plan
+            </Link>
+          </div>
         </div>
       </header>
-      {workout.notes && (
-        <p className="rounded-xl border border-white/[.06] bg-white/[.025] px-5 py-4 text-sm italic text-slate-400">
-          „{workout.notes}”
-        </p>
-      )}
       <WorkoutSession
+        key={id}
         action={saveWorkoutSessionAction.bind(null, id)}
         autosave={autosaveSessionAction.bind(null, id)}
         addSet={addSessionSetAction.bind(null, id)}
         removeSet={removeSessionSetAction.bind(null, id)}
+        addExercise={addSessionExerciseAction.bind(null, id)}
+        replaceExercise={replaceSessionExerciseAction.bind(null, id)}
+        workoutId={id}
         initial={items}
+        initialWorkoutNotes={workout.notes ?? ""}
       />
     </div>
   );

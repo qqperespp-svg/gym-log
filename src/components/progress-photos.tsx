@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Trash2 } from "lucide-react";
 import { addProgressPhotoAction, deleteProgressPhotoAction } from "@/actions/diet";
+import { PhotoLightbox } from "@/components/photo-lightbox";
 import type { ProgressPhoto } from "@/db/schema";
 
 /** Kompresuje zdjęcie do data URI (max ~800 px, JPEG) — mieści się w bazie. */
@@ -33,6 +34,7 @@ export function ProgressPhotos({ photos }: { photos: ProgressPhoto[] }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [preview, setPreview] = useState<ProgressPhoto | null>(null);
   const router = useRouter();
 
   async function onFile(file: File | null) {
@@ -94,9 +96,11 @@ export function ProgressPhotos({ photos }: { photos: ProgressPhoto[] }) {
       {first && latest && (
         <div className="grid gap-3 sm:grid-cols-2">
           {[first, latest].map((p, i) => (
-            <figure key={p.id} className="relative overflow-hidden rounded-xl border border-white/[.07]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.photo ?? ""} alt={`Zdjęcie progresu ${i === 0 ? "pierwsze" : "najnowsze"}`} className="w-full object-cover" />
+            <figure key={`${p.id}-${i}`} className="relative overflow-hidden rounded-xl border border-white/[.07]">
+              <button type="button" className="block w-full text-left" onClick={() => p.photo && setPreview(p)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.photo ?? ""} alt={`Zdjęcie progresu ${i === 0 ? "pierwsze" : "najnowsze"}`} className="w-full cursor-zoom-in object-cover" />
+              </button>
               {deleteBtn(p)}
               <figcaption className="px-3 py-2 text-[11px] text-slate-500">
                 {i === 0 ? "Pierwsze" : "Najnowsze"} · {p.date.toLocaleDateString("pl-PL")}
@@ -110,15 +114,22 @@ export function ProgressPhotos({ photos }: { photos: ProgressPhoto[] }) {
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {photos.map((p) => (
             <div key={p.id} className="relative overflow-hidden rounded-lg border border-white/[.06]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.photo ?? ""} alt="" className="aspect-square w-full object-cover" />
+              <button type="button" className="block w-full" onClick={() => p.photo && setPreview(p)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.photo ?? ""} alt={`Zdjęcie z ${p.date.toLocaleDateString("pl-PL")}`} className="aspect-square w-full cursor-zoom-in object-cover" />
+              </button>
               {deleteBtn(p)}
+              <p className="px-1.5 py-1 text-center text-[10px] text-slate-500">{p.date.toLocaleDateString("pl-PL")}</p>
             </div>
           ))}
         </div>
       )}
 
       {!photos.length && <p className="text-sm text-slate-500">Brak zdjęć. Dodaj pierwsze — przegląd „przed/po" pojawi się tutaj.</p>}
+
+      {preview?.photo ? (
+        <PhotoLightbox src={preview.photo} date={preview.date} note={preview.note} onClose={() => setPreview(null)} />
+      ) : null}
     </div>
   );
 }

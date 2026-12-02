@@ -56,6 +56,7 @@ export const exerciseDefinitions = pgTable(
     muscleGroup: varchar("muscle_group", { length: 60 }).notNull(),
     equipment: varchar("equipment", { length: 80 }).notNull().default("Inne"),
     isCustom: integer("is_custom").notNull().default(0),
+    setupPhoto: text("setup_photo"), // data URI — ustawienie sprzętu
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [
@@ -139,6 +140,10 @@ export const exercises = pgTable(
     weight: doublePrecision("weight").notNull().default(0),
     restSeconds: integer("rest_seconds").notNull().default(90),
     grp: varchar("grp", { length: 8 }), // grupa superserii: A/B/C/...
+    notes: text("notes"), // komentarz do całego ćwiczenia (nie pojedynczej serii)
+    sessionOnly: integer("session_only").notNull().default(0),
+    skippedInSession: integer("skipped_in_session").notNull().default(0),
+    replacedExerciseId: integer("replaced_exercise_id"),
   },
   (table) => [index("exercises_workout_idx").on(table.workoutId)],
 );
@@ -172,16 +177,17 @@ export const bodyMeasurements = pgTable(
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    weightKg: integer("weight_kg"),
-    heightCm: integer("height_cm"),
-    chestCm: integer("chest_cm"),
-    waistCm: integer("waist_cm"),
-    hipCm: integer("hip_cm"),
-    thighCm: integer("thigh_cm"),
-    bicepsCm: integer("biceps_cm"),
-    calfCm: integer("calf_cm"),
+    weightKg: doublePrecision("weight_kg"),
+    heightCm: doublePrecision("height_cm"),
+    chestCm: doublePrecision("chest_cm"),
+    waistCm: doublePrecision("waist_cm"),
+    hipCm: doublePrecision("hip_cm"),
+    thighCm: doublePrecision("thigh_cm"),
+    bicepsCm: doublePrecision("biceps_cm"),
+    calfCm: doublePrecision("calf_cm"),
     date: timestamp("date").notNull().defaultNow(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [index("body_measurements_user_idx").on(table.userId)],
 );
@@ -207,6 +213,21 @@ export const dietGoals = pgTable(
     index("diet_goals_user_idx").on(table.userId),
     uniqueIndex("diet_goals_user_weekday_idx").on(table.userId, table.weekday),
   ],
+);
+
+export const dietVacations = pgTable(
+  "diet_vacations",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    startDate: timestamp("start_date").notNull(),
+    endDate: timestamp("end_date").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("diet_vacations_user_idx").on(table.userId)],
 );
 
 export const dietLogs = pgTable(
@@ -296,6 +317,7 @@ export const progressPhotos = pgTable(
     photo: text("photo"), // data URI (skompresowane zdjęcie)
     note: text("note"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at"),
   },
   (table) => [index("progress_photos_user_idx").on(table.userId)],
 );
@@ -325,8 +347,23 @@ export const userSettings = pgTable(
     accent: varchar("accent", { length: 12 }).notNull().default("lime"), // kolor motywu
     waterGoal: doublePrecision("water_goal").notNull().default(2.5), // litry dziennie
     reminders: text("reminders"), // JSON: [{type:'water'|'meal', time:'12:00'}]
+    analysisGoal: text("analysis_goal"), // cel, pod który EjAj prowadzi analizę
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
+);
+
+export const analysisMessages = pgTable(
+  "analysis_messages",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 16 }).notNull(), // user | assistant
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("analysis_messages_user_idx").on(table.userId)],
 );
 
 export const magicTokens = pgTable(
@@ -411,11 +448,13 @@ export type ProgramExercise = typeof programExercises.$inferSelect;
 export type BodyMeasurement = typeof bodyMeasurements.$inferSelect;
 export type DietGoal = typeof dietGoals.$inferSelect;
 export type DietLog = typeof dietLogs.$inferSelect;
+export type DietVacation = typeof dietVacations.$inferSelect;
 export type FoodProduct = typeof foodProducts.$inferSelect;
 export type WaterLog = typeof waterLogs.$inferSelect;
 export type Recipe = typeof recipes.$inferSelect;
 export type ProgressPhoto = typeof progressPhotos.$inferSelect;
 export type UserSettings = typeof userSettings.$inferSelect;
+export type AnalysisMessage = typeof analysisMessages.$inferSelect;
 export type UserFavorite = typeof userFavorites.$inferSelect;
 export type MagicToken = typeof magicTokens.$inferSelect;
 export type Integration = typeof integrations.$inferSelect;

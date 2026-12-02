@@ -20,7 +20,7 @@ export function ImportForm() {
       alert("Najpierw wybierz plik JSON.");
       return;
     }
-    if (!window.confirm("Import nadpisze dane diety i pomiarów. Kontynuować?")) return;
+    if (!window.confirm("Import doda pomiary i zdjęcia z pliku (niczego nie kasuje). Dziennik posiłków i woda zostaną zastąpione, jeśli plik je zawiera. Kontynuować?")) return;
     const fd = new FormData();
     fd.set("data", data);
     await importDataAction(fd);

@@ -9,6 +9,7 @@ import { Activity, Link2, Unlink } from "lucide-react";
 import { ImportForm } from "@/components/import-form";
 import { GoogleFitSyncForm } from "@/components/google-fit-sync-form";
 import { RestartTourButton } from "@/components/restart-tour-button";
+import { ThemeSettingsForm } from "@/components/theme-settings-form";
 
 export const dynamic = "force-dynamic";
 
@@ -119,45 +120,15 @@ export default async function SettingsPage({
           <Palette size={18} className="text-lime-400" /> {lang === "en" ? "Theme / Motyw" : "Motyw i kolor"}
         </h2>
         <p className="mb-4 text-sm text-slate-500">
-          Motyw zapisany tu jest stały dla każdego urządzenia. Przełącznik w menu bocznym działa
-          natychmiast (zapis na tym urządzeniu).
+          Zmiana widać od razu. Zapisz, żeby trzymać ten sam motyw na każdym urządzeniu.
         </p>
-        <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
-          <input type="hidden" name="lang" value={lang} />
-          <input type="hidden" name="waterGoal" value={waterGoal} />
-          {reminders.map((r, i) => (
-            <input key={i} type="hidden" name={`reminder${i + 1}`} value={r} />
-          ))}
-          <label className="field-label">
-            Motyw
-            <select className="input" name="theme" defaultValue={themeSetting}>
-              <option value="dark">Ciemny</option>
-              <option value="light">Jasny</option>
-            </select>
-          </label>
-          <label className="field-label">
-            Kolor motywu
-            <select className="input" name="accent" defaultValue={accentSetting}>
-              {(
-                [
-                  ["lime", "Limonkowy"],
-                  ["sky", "Błękitny"],
-                  ["violet", "Fioletowy"],
-                  ["rose", "Różowy"],
-                  ["amber", "Bursztynowy"],
-                  ["emerald", "Szmaragdowy"],
-                ] as const
-              ).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="sm:col-span-2">
-            <button type="submit" className="button-primary">Zapisz motyw</button>
-          </div>
-        </form>
+        <ThemeSettingsForm
+          lang={lang}
+          waterGoal={waterGoal}
+          reminders={reminders}
+          theme={themeSetting}
+          accent={accentSetting}
+        />
       </section>
 
       <section className="panel p-5 sm:p-7">

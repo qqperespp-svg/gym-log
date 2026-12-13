@@ -3,29 +3,54 @@
 import { useEffect } from "react";
 
 export type Theme = "dark" | "light";
-export type Accent = "lime" | "sky" | "violet" | "rose" | "amber" | "emerald" | "cyan" | "fuchsia" | "orange" | "teal" | "indigo" | "gold";
+export type Accent =
+  | "lime"
+  | "sky"
+  | "violet"
+  | "rose"
+  | "amber"
+  | "emerald"
+  | "cyan"
+  | "fuchsia"
+  | "orange"
+  | "teal"
+  | "indigo"
+  | "gold";
 
 const KEY = "gymrat:theme";
+const SERVER_KEY = "gymrat:theme-server";
 
-/** Nakłada motyw i kolor akcentu na <html>. Zapis użytkownika z bazy ma pierwszeństwo
- *  przy pierwszym renderze; potem lokalny wybór (localStorage) nadpisuje od razu. */
+function paint(theme: Theme, accent: Accent) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  root.setAttribute("data-accent", accent);
+}
+
+/** Nakłada motyw i kolor akcentu na <html>.
+ *  Zapis z Ustawień (serwer) wygrywa, gdy się zmieni.
+ *  Lokalny przełącznik działa od razu, dopóki nie zapiszesz w Ustawieniach. */
 export function ThemeProvider({ theme, accent }: { theme: Theme; accent: Accent }) {
   useEffect(() => {
-    const root = document.documentElement;
+    const serverSnap = JSON.stringify({ theme, accent });
     let t: Theme = theme;
     let a: Accent = accent;
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { theme?: Theme; accent?: Accent };
-        if (parsed.theme) t = parsed.theme;
-        if (parsed.accent) a = parsed.accent;
+      const lastServer = localStorage.getItem(SERVER_KEY);
+      if (lastServer !== serverSnap) {
+        localStorage.setItem(SERVER_KEY, serverSnap);
+        localStorage.setItem(KEY, serverSnap);
+      } else {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { theme?: Theme; accent?: Accent };
+          if (parsed.theme === "light" || parsed.theme === "dark") t = parsed.theme;
+          if (parsed.accent) a = parsed.accent;
+        }
       }
     } catch {
       // ignoruj
     }
-    root.setAttribute("data-theme", t);
-    root.setAttribute("data-accent", a);
+    paint(t, a);
   }, [theme, accent]);
   return null;
 }
@@ -37,7 +62,5 @@ export function applyTheme(theme: Theme, accent: Accent) {
   } catch {
     // ignoruj
   }
-  const root = document.documentElement;
-  root.setAttribute("data-theme", theme);
-  root.setAttribute("data-accent", accent);
+  paint(theme, accent);
 }

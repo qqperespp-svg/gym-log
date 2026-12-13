@@ -51,7 +51,8 @@ export function SidebarNav({
   }, []);
   function changeTheme() {
     const next: Theme = curTheme === "dark" ? "light" : "dark";
-    applyTheme(next, accent);
+    const currentAccent = (document.documentElement.getAttribute("data-accent") as Accent | null) ?? accent;
+    applyTheme(next, currentAccent);
     setCurTheme(next);
   }
   const initials = user.name

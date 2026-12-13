@@ -17,28 +17,70 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-/** Zapisuje ustawienia użytkownika (język, cel wody, przypomnienia). */
+const ACCENTS = [
+  "lime",
+  "sky",
+  "violet",
+  "rose",
+  "amber",
+  "emerald",
+  "cyan",
+  "fuchsia",
+  "orange",
+  "teal",
+  "indigo",
+  "gold",
+];
+
+/** Zapisuje ustawienia użytkownika. Pola, których nie ma w formularzu, zostają bez zmian. */
 export async function saveSettingsAction(formData: FormData): Promise<void> {
   const user = await requireUser();
-  const lang = String(formData.get("lang") ?? "pl") === "en" ? "en" : "pl";
-  const theme = String(formData.get("theme") ?? "dark") === "light" ? "light" : "dark";
-  const accent = String(formData.get("accent") ?? "lime");
-  const ACCENTS = ["lime", "sky", "violet", "rose", "amber", "emerald"];
-  const safeAccent = ACCENTS.includes(accent) ? accent : "lime";
-  const waterGoal = Math.min(Math.max(Number(formData.get("waterGoal")) || 2.5, 0.5), 10);
-  const reminders: string[] = [];
-  for (let i = 1; i <= 4; i++) {
-    const t = String(formData.get(`reminder${i}`) ?? "").trim();
-    if (t) reminders.push(t);
+  const [current] = await db.select().from(userSettings).where(eq(userSettings.userId, user.id)).limit(1);
+  const lang = formData.has("lang")
+    ? String(formData.get("lang") ?? "pl") === "en"
+      ? "en"
+      : "pl"
+    : current?.lang === "en"
+      ? "en"
+      : "pl";
+  const theme = formData.has("theme")
+    ? String(formData.get("theme") ?? "dark") === "light"
+      ? "light"
+      : "dark"
+    : current?.theme === "light"
+      ? "light"
+      : "dark";
+  const accentRaw = formData.has("accent") ? String(formData.get("accent") ?? "lime") : (current?.accent ?? "lime");
+  const safeAccent = ACCENTS.includes(accentRaw) ? accentRaw : "lime";
+  const waterGoal = formData.has("waterGoal")
+    ? Math.min(Math.max(Number(formData.get("waterGoal")) || 2.5, 0.5), 10)
+    : (current?.waterGoal ?? 2.5);
+  let remindersJson = current?.reminders ?? "[]";
+  if (formData.has("reminder1") || formData.has("reminder2") || formData.has("reminder3") || formData.has("reminder4")) {
+    const reminders: string[] = [];
+    for (let i = 1; i <= 4; i++) {
+      const t = String(formData.get(`reminder${i}`) ?? "").trim();
+      if (t) reminders.push(t);
+    }
+    remindersJson = JSON.stringify(reminders);
   }
   await db
     .insert(userSettings)
-    .values({ userId: user.id, lang, theme, accent: safeAccent, waterGoal, reminders: JSON.stringify(reminders) })
+    .values({
+      userId: user.id,
+      lang,
+      theme,
+      accent: safeAccent,
+      waterGoal,
+      reminders: remindersJson,
+    })
     .onConflictDoUpdate({
       target: userSettings.userId,
-      set: { lang, theme, accent: safeAccent, waterGoal, reminders: JSON.stringify(reminders), updatedAt: new Date() },
+      set: { lang, theme, accent: safeAccent, waterGoal, reminders: remindersJson, updatedAt: new Date() },
     });
+  revalidatePath("/");
   revalidatePath("/settings");
+  revalidatePath("/dashboard");
   redirect("/settings?saved=1");
 }
 

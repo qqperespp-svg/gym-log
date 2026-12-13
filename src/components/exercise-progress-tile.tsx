@@ -23,16 +23,33 @@ function fmtKg(n: number): string {
 export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressProps) {
   const [selected, setSelected] = useState<number | null>(exercises[0]?.id ?? null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"frequent" | "az">("frequent");
+  const [sort, setSort] = useState<"frequent" | "recent" | "az">("frequent");
   const selectedName = exercises.find((e) => e.id === selected)?.name ?? "—";
+
+  const lastPerformed = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const workout of workouts) {
+      const at = new Date(workout.date).getTime() || 0;
+      for (const item of workout.exercises) {
+        const key = item.name.trim().toLocaleLowerCase("pl-PL");
+        map.set(key, Math.max(map.get(key) ?? 0, at));
+      }
+    }
+    return map;
+  }, [workouts]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("pl-PL");
     const rows = exercises.filter((e) => !q || e.name.toLocaleLowerCase("pl-PL").includes(q));
-    return [...rows].sort((a, b) =>
-      sort === "az" ? a.name.localeCompare(b.name, "pl") : b.totalSets - a.totalSets || a.name.localeCompare(b.name, "pl"),
-    );
-  }, [exercises, query, sort]);
+    const keyOf = (name: string) => name.trim().toLocaleLowerCase("pl-PL");
+    return [...rows].sort((a, b) => {
+      if (sort === "az") return a.name.localeCompare(b.name, "pl");
+      if (sort === "recent") {
+        return (lastPerformed.get(keyOf(b.name)) ?? 0) - (lastPerformed.get(keyOf(a.name)) ?? 0) || a.name.localeCompare(b.name, "pl");
+      }
+      return b.totalSets - a.totalSets || a.name.localeCompare(b.name, "pl");
+    });
+  }, [exercises, query, sort, lastPerformed]);
 
   const points = workouts
     .flatMap((w) => {
@@ -62,6 +79,7 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
             {(
               [
                 ["frequent", "Częste"],
+                ["recent", "Ostatnie"],
                 ["az", "A–Z"],
               ] as const
             ).map(([id, label]) => (

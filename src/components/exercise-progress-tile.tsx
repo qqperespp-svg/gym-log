@@ -1,19 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { TrendingUp, Trophy, ArrowUpRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Search, Trophy } from "lucide-react";
 
 type ExerciseProgressProps = {
   exercises: Array<{ id: number; name: string; totalSets: number }>;
-  workouts: Array<{ id: number; date: Date; volume: number; maxWeight: number; exerciseIds: number[]; exercises: Array<{ exerciseId: number; name: string; volume: number; maxWeight: number }> }>
+  workouts: Array<{
+    id: number;
+    date: Date;
+    volume: number;
+    maxWeight: number;
+    exerciseIds: number[];
+    exercises: Array<{ exerciseId: number; name: string; volume: number; maxWeight: number }>;
+  }>;
 };
+
+function fmtKg(n: number): string {
+  const v = Math.round((n + Number.EPSILON) * 10) / 10;
+  return v.toLocaleString("pl-PL", { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+}
 
 export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressProps) {
   const [selected, setSelected] = useState<number | null>(exercises[0]?.id ?? null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"frequent" | "az">("frequent");
   const selectedName = exercises.find((e) => e.id === selected)?.name ?? "—";
 
-  // Każdy punkt pochodzi wyłącznie z treningu, w którym wybrane ćwiczenie
-  // ma zapisane serie. Nie używamy objętości całej sesji jako zastępstwa.
+  const filtered = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("pl-PL");
+    const rows = exercises.filter((e) => !q || e.name.toLocaleLowerCase("pl-PL").includes(q));
+    return [...rows].sort((a, b) =>
+      sort === "az" ? a.name.localeCompare(b.name, "pl") : b.totalSets - a.totalSets || a.name.localeCompare(b.name, "pl"),
+    );
+  }, [exercises, query, sort]);
+
   const points = workouts
     .flatMap((w) => {
       if (selected === null) return [];
@@ -21,7 +41,8 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
       const exercise = w.exercises.find((item) => item.name === selectedExercise?.name);
       return exercise ? [{ ...w, volume: exercise.volume, maxWeight: exercise.maxWeight }] : [];
     })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(-8);
   const maxVolume = Math.max(...points.map((p) => p.volume), 1);
   const maxWeight = Math.max(...points.map((p) => p.maxWeight), 0);
 
@@ -34,26 +55,64 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
         </span>
       </div>
 
-      {/* Lista ćwiczeń */}
       <div className="rounded-2xl border border-white/[.06] bg-black/15 p-4">
-        <p className="mb-3 text-xs font-black uppercase tracking-wider text-slate-500">Wybierz ćwiczenie</p>
-        <div className="flex flex-wrap gap-2">
-          {exercises.map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => setSelected(e.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ring-1 ${
-                selected === e.id ? "bg-lime-400 text-slate-950 ring-lime-400" : "bg-white/[.04] text-slate-300 ring-white/10 hover:bg-white/[.08] hover:text-white"
-              }`}
-            >
-              {e.name} <span className="ml-1 text-[10px] text-slate-500">({e.totalSets} serii)</span>
-            </button>
-          ))}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-black uppercase tracking-wider text-slate-500">Wybierz ćwiczenie</p>
+          <div className="flex gap-1">
+            {(
+              [
+                ["frequent", "Częste"],
+                ["az", "A–Z"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSort(id)}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ring-1 ${
+                  sort === id ? "bg-white/10 text-white ring-white/20" : "text-slate-500 ring-transparent hover:text-slate-300"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="relative mb-3 block">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            className="input pl-9"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Szukaj, np. smith, przysiad…"
+            aria-label="Szukaj ćwiczenia"
+          />
+        </label>
+        <div className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pr-1">
+          {filtered.length ? (
+            filtered.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => setSelected(e.id)}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-bold transition ${
+                  selected === e.id
+                    ? "bg-lime-400 text-slate-950"
+                    : "text-slate-300 hover:bg-white/[.06] hover:text-white"
+                }`}
+              >
+                <span className="min-w-0 truncate">{e.name}</span>
+                <span className={`shrink-0 text-[10px] font-black ${selected === e.id ? "text-slate-700" : "text-slate-500"}`}>
+                  {e.totalSets} serii
+                </span>
+              </button>
+            ))
+          ) : (
+            <p className="px-2 py-6 text-center text-sm text-slate-500">Brak ćwiczeń dla „{query}”.</p>
+          )}
         </div>
       </div>
 
-      {/* Wykres */}
       <div className="panel p-5 sm:p-7">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
@@ -69,77 +128,45 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
           </p>
         ) : (
           <>
-            <div className="h-56 w-full overflow-hidden rounded-xl border border-white/[.06] bg-black/10">
-              <svg viewBox={`0 0 ${Math.max(points.length * 40, 300)} 140`} preserveAspectRatio="none" className="h-full w-full">
-                {/* Oś X — daty */}
-                {points.map((p, i) => (
-                  <text key={`date-${i}`} x={i * 40 + 20} y={130} fill="#94a3b8" fontSize="8" textAnchor="middle" transform={`rotate(-30 ${i * 40 + 20} 130)`}>
-                    {p.date.toLocaleDateString("pl-PL", { month: "short", day: "numeric" })}
-                  </text>
-                ))}
-                {/* Objętość — słupki */}
-                <text x={10} y={16} fill="#a3e635" fontSize="10" fontWeight="bold">Objętość (kg)</text>
-                {points.map((p, i) => {
-                  const h = Math.max(4, (p.volume / maxVolume) * 90);
+            <div className="overflow-x-auto">
+              <div className="flex h-64 min-w-[20rem] items-end gap-2 sm:gap-3">
+                {points.map((p) => {
+                  const volH = Math.max(10, Math.round((p.volume / maxVolume) * 100));
+                  const weightH = Math.max(8, Math.round((p.maxWeight / Math.max(maxWeight, 1)) * 100));
                   return (
-                    <rect key={`vol-${i}`} x={i * 40 + 12} y={140 - h} width={16} height={h} rx={3} fill="#a3e635" opacity={0.85} />
+                    <div key={p.id} className="flex h-full min-w-[3.5rem] flex-1 flex-col items-center">
+                      <span className="mb-1 text-center text-[10px] font-extrabold leading-tight text-lime-300">
+                        {fmtKg(p.volume)}
+                      </span>
+                      <div className="relative flex w-full max-w-14 flex-1 items-end justify-center">
+                        <div
+                          className="w-[70%] rounded-t-lg bg-gradient-to-t from-lime-600 to-lime-300"
+                          style={{ height: `${volH}%` }}
+                        />
+                        <span
+                          className="absolute left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#f472b6] ring-2 ring-[#0b0f14]"
+                          style={{ bottom: `calc(${weightH}% - 5px)` }}
+                          title={`Max ${fmtKg(p.maxWeight)} kg`}
+                        />
+                      </div>
+                      <span className="mt-1.5 text-center text-[10px] font-extrabold text-pink-300">{fmtKg(p.maxWeight)}</span>
+                      <span className="mt-0.5 text-center text-[10px] text-slate-500">
+                        {p.date.toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}
+                      </span>
+                    </div>
                   );
                 })}
-                {/* Maksymalny ciężar — punkty */}
-                <text x={10} y={28} fill="#f472b6" fontSize="10" fontWeight="bold">Max ciężar (kg)</text>
-                {points.map((p, i) => {
-                  const y = 140 - Math.max(4, (p.maxWeight / Math.max(...points.map((q) => q.maxWeight), 1)) * 90);
-                  return (
-                    <circle key={`max-${i}`} cx={i * 40 + 20} cy={y} r={3.5} fill="#f472b6" stroke="#fff" strokeWidth={0.5} />
-                  );
-                })}
-                {/* Linia trendu objętości */}
-                <polyline
-                  points={points.map((p, i) => {
-                    const x = i * 40 + 20;
-                    const y = 140 - Math.max(4, (p.volume / maxVolume) * 90);
-                    return `${x},${y}`;
-                  }).join(" ")}
-                  fill="none"
-                  stroke="#a3e635"
-                  strokeWidth="2"
-                  strokeDasharray="4 2"
-                />
-                {/* Linia trendu max ciężaru */}
-                <polyline
-                  points={points.map((p, i) => {
-                    const x = i * 40 + 20;
-                    const y = 140 - Math.max(4, (p.maxWeight / Math.max(...points.map((q) => q.maxWeight), 1)) * 90);
-                    return `${x},${y}`;
-                  }).join(" ")}
-                  fill="none"
-                  stroke="#f472b6"
-                  strokeWidth="2"
-                  strokeDasharray="2 2"
-                />
-                {/* Wartości objętości */}
-                {points.map((p, i) => (
-                  <text key={`val-${i}`} x={i * 40 + 20} y={140 - Math.max(4, (p.volume / maxVolume) * 90) - 6} fill="#fff" fontSize="8" textAnchor="middle" fontWeight="bold">
-                    {p.volume} kg
-                  </text>
-                ))}
-                {/* Wartości max ciężaru */}
-                {points.map((p, i) => (
-                  <text key={`maxval-${i}`} x={i * 40 + 20} y={140 - Math.max(4, (p.maxWeight / Math.max(...points.map((q) => q.maxWeight), 1)) * 90) - 14} fill="#fff" fontSize="8" textAnchor="middle" fontWeight="bold">
-                    {p.maxWeight} kg
-                  </text>
-                ))}
-              </svg>
+              </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-slate-400">
+            <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#a3e635]" /> Objętość treningowa
+                <span className="inline-block h-2 w-2 rounded-full bg-[#a3e635]" /> Objętość (góra, kg)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#f472b6]" /> Maksymalny ciężar
+                <span className="inline-block h-2 w-2 rounded-full bg-[#f472b6]" /> Max ciężar (dół, kg)
               </span>
-              <span className="inline-flex items-center gap-1.5 ml-auto">
-                <Trophy size={13} className="text-amber-300" /> Max: {maxWeight} kg
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                <Trophy size={13} className="text-amber-300" /> Max: {fmtKg(maxWeight)} kg
               </span>
             </div>
           </>

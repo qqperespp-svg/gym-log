@@ -154,7 +154,7 @@ export default async function HistoryPage() {
                   style={{ height: `${Math.max(8, Math.round((item.volume / maxVolume) * 100))}%` }}
                 >
                   <span className="absolute -top-7 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-[10px] font-bold text-white group-hover:block">
-                    {item.volume.toLocaleString("pl-PL")} kg
+                    {item.volume.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} kg
                   </span>
                 </div>
                 <p className="mt-3 truncate text-center text-[10px] text-slate-600">
@@ -222,9 +222,11 @@ export default async function HistoryPage() {
                     <td>{item.exerciseIds.size}</td>
                     <td>{item.sets}</td>
                     <td>
-                      <b className="text-slate-300">{item.volume.toLocaleString("pl-PL")} kg</b>
+                      <b className="text-slate-300">
+                        {item.volume.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} kg
+                      </b>
                     </td>
-                    <td>{item.best} kg</td>
+                    <td>{item.best.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} kg</td>
                     <td>
                       <div className="flex items-center justify-end gap-2">
                         <PlanAgainButton workoutId={item.id} variant="compact" />

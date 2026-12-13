@@ -7,6 +7,7 @@ export function ProgressTabs() {
   return (
     <SectionTabs
       label="Postępy"
+      tourId="progress-tabs"
       items={[
         { href: "/history", label: "Siła", icon: BarChart3 },
         { href: "/body", label: "Ciało", icon: Ruler },

@@ -278,21 +278,22 @@ export default async function DashboardPage({
   const anyDietData = dietLogRows.length > 0 || goalRows.length > 0;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7" data-tour="today">
       {query.finished === "1" && (
         <div className="flex items-center gap-3 rounded-xl border border-lime-400/20 bg-lime-400/10 px-4 py-3 text-sm font-bold text-lime-200">
           <Trophy size={18} /> Trening zakończony. Dobra robota!
         </div>
       )}
-      <PageHeader
-        title={`Dziś, ${firstName}`}
-        description="Trening, Micha, woda i sen — w tej kolejności."
-        action={
-          <Link href="/workouts/new" className="button-primary">
-            <Plus size={18} /> Zaplanuj trening
-          </Link>
-        }
-      />
+      <div className="space-y-5" data-tour="today-hero">
+        <PageHeader
+          title={`Dziś, ${firstName}`}
+          description="Trening, Micha, woda i sen — w tej kolejności."
+          action={
+            <Link href="/workouts/new" className="button-primary">
+              <Plus size={18} /> Zaplanuj trening
+            </Link>
+          }
+        />
 
       {active && (
         <section className="relative overflow-hidden rounded-2xl border border-lime-400/25 bg-gradient-to-r from-lime-400/[.13] via-lime-400/[.05] to-transparent p-5 sm:p-7">
@@ -326,6 +327,7 @@ export default async function DashboardPage({
           </div>
         </section>
       )}
+      </div>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[

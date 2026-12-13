@@ -104,7 +104,7 @@ export function SidebarNav({
   }
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/[.06] bg-[#090d12] lg:flex">
+    <aside data-tour="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/[.06] bg-[#090d12] lg:flex">
       <div className="flex h-20 items-center px-6">
         <Link href="/dashboard" className="flex items-center gap-3 text-white">
           <span className="grid size-10 place-items-center rounded-xl bg-lime-400 text-slate-950">

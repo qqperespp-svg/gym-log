@@ -7,6 +7,7 @@ export function TrainingTabs() {
   return (
     <SectionTabs
       label="Trening"
+      tourId="training-tabs"
       items={[
         {
           href: "/workouts",

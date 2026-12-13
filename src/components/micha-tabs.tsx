@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Calculator, NotebookPen, Wrench } from "lucide-react";
 import { SegmentedControl } from "@/components/section-tabs";
+import { TOUR_MICHA_TAB_EVENT } from "@/components/app-tour";
 
 type Section = "dziennik" | "cele" | "narzedzia";
 
@@ -25,10 +26,20 @@ export function MichaTabs({
 }) {
   const [active, setActive] = useState<Section>(normalizeTab(defaultTab));
 
+  useEffect(() => {
+    const onTour = (event: Event) => {
+      const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (tab === "dziennik" || tab === "cele" || tab === "narzedzia") setActive(tab);
+    };
+    window.addEventListener(TOUR_MICHA_TAB_EVENT, onTour);
+    return () => window.removeEventListener(TOUR_MICHA_TAB_EVENT, onTour);
+  }, []);
+
   return (
     <div className="space-y-6">
       <SegmentedControl
         label="Micha"
+        tourId="micha-tabs"
         value={active}
         onChange={setActive}
         items={[

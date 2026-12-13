@@ -72,7 +72,7 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
         </span>
       </div>
 
-      <div className="rounded-2xl border border-white/[.06] bg-black/15 p-4">
+      <div className="rounded-2xl border border-white/[.06] bg-black/15 p-4" data-tour="strength-picker">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-black uppercase tracking-wider text-slate-500">Wybierz ćwiczenie</p>
           <div className="flex gap-1">

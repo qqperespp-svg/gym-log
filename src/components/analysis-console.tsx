@@ -111,7 +111,7 @@ export function AnalysisConsole({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-tour="analiza">
       <form action={saveAnalysisGoalAction} className="panel p-5 sm:p-6">
         <label className="field-label">
           <span className="inline-flex items-center gap-2">

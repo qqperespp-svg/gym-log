@@ -23,7 +23,10 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Więcej">
       <button type="button" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-label="Zamknij" />
-      <div className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-white/10 bg-[#0d1218] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_60px_rgba(0,0,0,.45)]">
+      <div
+        data-tour="more-sheet"
+        className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-white/10 bg-[#0d1218] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_60px_rgba(0,0,0,.45)]"
+      >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
         <div className="mb-3 flex items-center justify-between px-1">
           <p className="text-sm font-black text-white">Więcej</p>

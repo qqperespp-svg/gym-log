@@ -56,7 +56,7 @@ export default async function BodyPage({
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7" data-tour="body">
       <PageHeader title="Postępy" description="Waga, obwody i zdjęcia sylwetki." />
       <ProgressTabs />
       <BodyTabs />

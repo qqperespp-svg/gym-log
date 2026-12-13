@@ -45,6 +45,7 @@ export function ThemeSettingsForm({
   return (
     <form
       action={saveSettingsAction}
+      data-tour="theme-form"
       className="grid gap-4 sm:grid-cols-2"
       onChange={(e) => preview(e.currentTarget)}
       onSubmit={(e) => preview(e.currentTarget)}

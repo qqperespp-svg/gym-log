@@ -40,7 +40,7 @@ export default async function SettingsPage({
   while (reminders.length < 4) reminders.push("");
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7" data-tour="settings">
       <header>
         <h1 className="page-title">{lang === "en" ? "Settings" : "Ustawienia"}</h1>
         <p className="mt-2 text-sm text-slate-500">
@@ -115,7 +115,7 @@ export default async function SettingsPage({
         </div>
       </section>
 
-      <section className="panel p-5 sm:p-7">
+      <section className="panel p-5 sm:p-7" data-tour="theme">
         <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">
           <Palette size={18} className="text-lime-400" /> {lang === "en" ? "Theme / Motyw" : "Motyw i kolor"}
         </h2>

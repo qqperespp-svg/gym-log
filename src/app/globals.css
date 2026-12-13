@@ -521,3 +521,24 @@ textarea.input { line-height: 1.6; }
 :root[data-accent] .macro-bar-fill.bg-sky-400 { background-color: #38bdf8 !important; }
 :root[data-accent] .macro-bar-fill.bg-amber-400 { background-color: #fbbf24 !important; }
 :root[data-accent] .macro-bar-fill.bg-rose-400 { background-color: #fb7185 !important; }
+
+[data-tour] { scroll-margin: 5.5rem 0 42vh; }
+
+.tour-spot {
+  box-shadow:
+    0 0 0 2px var(--accent, #a3e635),
+    0 0 0 10px color-mix(in srgb, var(--accent, #a3e635) 22%, transparent);
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px var(--accent, #a3e635),
+      0 0 0 8px color-mix(in srgb, var(--accent, #a3e635) 20%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--accent, #a3e635),
+      0 0 0 16px color-mix(in srgb, var(--accent, #a3e635) 6%, transparent);
+  }
+}

@@ -31,7 +31,7 @@ export function WorkoutList({ workouts }: { workouts: Item[] }) {
   }
   if (!optimistic.length)
     return (
-      <div className="empty-state">
+      <div className="empty-state" data-tour="workout-list">
         <span className="empty-icon">
           <Dumbbell size={30} />
         </span>
@@ -43,7 +43,7 @@ export function WorkoutList({ workouts }: { workouts: Item[] }) {
       </div>
     );
   return (
-    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+    <div className="grid min-w-0 gap-3 xl:grid-cols-2" data-tour="workout-list">
       {optimistic.map((item) => {
         const active = item.status !== "completed";
         return (

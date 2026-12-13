@@ -11,10 +11,19 @@ export type SectionTab = {
   isActive?: (pathname: string) => boolean;
 };
 
-export function SectionTabs({ items, label = "Sekcja" }: { items: SectionTab[]; label?: string }) {
+export function SectionTabs({
+  items,
+  label = "Sekcja",
+  tourId,
+}: {
+  items: SectionTab[];
+  label?: string;
+  tourId?: string;
+}) {
   const pathname = usePathname();
   return (
     <nav
+      data-tour={tourId}
       className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white/[.04] p-1 ring-1 ring-white/10"
       aria-label={label}
     >
@@ -46,14 +55,17 @@ export function SegmentedControl<T extends string>({
   onChange,
   items,
   label,
+  tourId,
 }: {
   value: T;
   onChange: (id: T) => void;
   items: Array<{ id: T; label: string; icon?: LucideIcon }>;
   label?: string;
+  tourId?: string;
 }) {
   return (
     <div
+      data-tour={tourId}
       className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white/[.04] p-1 ring-1 ring-white/10"
       role="tablist"
       aria-label={label}

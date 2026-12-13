@@ -12,7 +12,7 @@ const tabs = [
 export function BodyTabs() {
   const pathname = usePathname();
   return (
-    <nav className="flex flex-wrap gap-2" aria-label="Ciało">
+    <nav data-tour="body-tabs" className="flex flex-wrap gap-2" aria-label="Ciało">
       {tabs.map(({ href, label, icon: Icon }) => {
         const active = href === "/body" ? pathname === "/body" : pathname.startsWith(href);
         return (

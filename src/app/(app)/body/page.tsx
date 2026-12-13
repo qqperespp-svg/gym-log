@@ -184,7 +184,7 @@ export default async function BodyPage({
         </div>
       </section>
 
-      <section className="panel p-5 sm:p-7">
+      <section className="panel overflow-hidden p-5 sm:p-7">
         <h2 className="font-extrabold text-white mb-5">Wpisy pomiarów</h2>
         {!rows.length ? (
           <div className="empty-state border-0">

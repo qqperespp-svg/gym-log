@@ -15,7 +15,7 @@ export function SectionTabs({ items, label = "Sekcja" }: { items: SectionTab[]; 
   const pathname = usePathname();
   return (
     <nav
-      className="flex gap-1 overflow-x-auto rounded-xl bg-white/[.04] p-1 ring-1 ring-white/10"
+      className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white/[.04] p-1 ring-1 ring-white/10"
       aria-label={label}
     >
       {items.map((item) => {
@@ -28,7 +28,7 @@ export function SectionTabs({ items, label = "Sekcja" }: { items: SectionTab[]; 
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-bold transition ${
+            className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold sm:flex-none sm:px-3.5 sm:text-sm ${
               active ? "bg-lime-400/15 text-lime-300" : "text-slate-400 hover:bg-white/[.04] hover:text-white"
             }`}
           >
@@ -54,7 +54,7 @@ export function SegmentedControl<T extends string>({
 }) {
   return (
     <div
-      className="flex gap-1 overflow-x-auto rounded-xl bg-white/[.04] p-1 ring-1 ring-white/10"
+      className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white/[.04] p-1 ring-1 ring-white/10"
       role="tablist"
       aria-label={label}
     >
@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`inline-flex min-h-11 min-w-0 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-bold transition ${
+            className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold sm:px-3.5 sm:text-sm ${
               active ? "bg-lime-400/15 text-lime-300" : "text-slate-400 hover:bg-white/[.04] hover:text-white"
             }`}
           >

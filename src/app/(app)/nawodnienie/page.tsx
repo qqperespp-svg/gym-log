@@ -76,7 +76,7 @@ export default async function HydrationPage({
         </div>
       </section>
 
-      <section className="panel p-5 sm:p-7">
+      <section className="panel overflow-hidden p-5 sm:p-7">
         <h2 className="mb-4 font-extrabold text-white">Ostatnie wpisy</h2>
         {logs.length ? (
           <div className="overflow-x-auto">

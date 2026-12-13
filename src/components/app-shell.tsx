@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         immersive ? "pb-8 pt-5 lg:pb-12 lg:pt-9" : "pb-24 pt-5 lg:pb-12 lg:pt-9"
       }`}
     >
-      <div className="mx-auto min-w-0 max-w-[1380px]">{children}</div>
+      <div className="mx-auto w-full min-w-0 max-w-[1380px]">{children}</div>
     </main>
   );
 }

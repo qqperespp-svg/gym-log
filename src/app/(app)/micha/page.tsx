@@ -324,16 +324,16 @@ export default async function MichaPage({
 
             {/* Analiza tygodnia */}
             <section className="panel p-5 sm:p-7">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <h2 className="flex items-center gap-2 font-extrabold text-white">
                   <TrendingUp size={18} className="text-lime-400" /> Analiza tygodnia
                 </h2>
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <a
                     href={`/micha?week=${new Date(weekStart.getTime() - 7 * 86400000).toISOString().slice(0, 10)}`}
                     className="button-secondary px-2 py-1 text-xs"
                   >
-                    ◀ Poprzedni tydzień
+                    ◀ Poprz.
                   </a>
                   <span className="rounded-full bg-white/[.04] px-3 py-1 text-xs font-bold text-slate-300 ring-1 ring-white/10">
                     {weekStart.toLocaleDateString("pl-PL")} – {weekEnd.toLocaleDateString("pl-PL")}
@@ -342,7 +342,7 @@ export default async function MichaPage({
                     href={`/micha?week=${new Date(weekStart.getTime() + 7 * 86400000).toISOString().slice(0, 10)}`}
                     className="button-secondary px-2 py-1 text-xs"
                   >
-                    Następny tydzień ▶
+                    Nast. ▶
                   </a>
                 </div>
               </div>

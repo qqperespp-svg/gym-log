@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? (settings?.accent as (typeof ACCENTS)[number])
     : "lime";
   return (
-    <div className="min-h-screen bg-[#0b0f14] text-slate-200">
+    <div className="min-h-screen overflow-x-hidden bg-[#0b0f14] text-slate-200">
       <SidebarNav user={{ name: user.name, email: user.email }} lang={lang} theme={theme} accent={accent} />
       <AppShell>{children}</AppShell>
       <OfflineSync />

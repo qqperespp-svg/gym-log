@@ -174,32 +174,34 @@ export default async function MichaPage({
           <>
             <section className="grid gap-5 xl:grid-cols-2">
               {/* DZIŚ */}
-              <div className="panel p-5 sm:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-extrabold text-white">
-                      Dzisiaj · {WEEKDAYS[todayWeekday - 1]?.label}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {todayIsVacation
-                        ? "Urlop — kalorie i makro nie są liczone"
-                        : hasScheduledTraining
-                          ? "Cel dnia treningowego — masz dziś trening w planie"
-                          : isTrainingDay
-                            ? "Cel dnia treningowego z planu tygodnia"
-                            : "Spożycie vs cel dnia wolnego"}
-                    </p>
-                  </div>
-                  {todayIsVacation ? (
+              <div className="panel overflow-hidden p-5 sm:p-6">
+                <div className="mb-3 min-w-0">
+                  <h2 className="font-extrabold text-white">
+                    Dzisiaj · {WEEKDAYS[todayWeekday - 1]?.label}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {todayIsVacation
+                      ? "Urlop — kalorie i makro nie są liczone"
+                      : hasScheduledTraining
+                        ? "Cel dnia treningowego — masz dziś trening w planie"
+                        : isTrainingDay
+                          ? "Cel dnia treningowego z planu tygodnia"
+                          : "Spożycie vs cel dnia wolnego"}
+                  </p>
+                </div>
+                {todayIsVacation ? (
+                  <div className="mb-4">
                     <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40">
                       <Umbrella size={13} /> Urlop
                     </span>
-                  ) : (
-                    todayGoal && (
+                  </div>
+                ) : (
+                  todayGoal && (
+                    <div className="mb-4 min-w-0">
                       <TodayGoalEditor weekday={todayWeekday} goal={todayGoal} training={isTrainingDay} />
-                    )
-                  )}
-                </div>
+                    </div>
+                  )
+                )}
                 {todayIsVacation && todayEaten.kcal > 0 && (
                   <p className="mb-3 text-xs text-slate-500">
                     Zjedzone dziś (nie wliczane): {todayEaten.kcal.toLocaleString("pl-PL")} kcal ·{" "}

@@ -374,29 +374,31 @@ export default async function DashboardPage({
       </section>
 
       <section className="space-y-5">
-        <div className="panel p-5 sm:p-6" data-kcal-remaining={Math.max(0, kcalFromGoal(todayGoal) - todaySum.kcal)}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <UtensilsCrossed size={19} className="text-lime-400" />
-              <h2 className="font-extrabold text-white">
+        <div className="panel overflow-hidden p-5 sm:p-6" data-kcal-remaining={Math.max(0, kcalFromGoal(todayGoal) - todaySum.kcal)}>
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <UtensilsCrossed size={19} className="shrink-0 text-lime-400" />
+              <h2 className="truncate font-extrabold text-white">
                 Micha · {WEEKDAYS[todayWeekday - 1]?.label}
               </h2>
             </div>
-            <div className="flex items-center gap-2">
-              {todayIsVacation ? (
-                <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40">
-                  <Umbrella size={13} /> Urlop
-                </span>
-              ) : (
-                plannedTodayGoal && (
-                  <TodayGoalEditor weekday={todayWeekday} goal={plannedTodayGoal} training={isTrainingDay} />
-                )
-              )}
-              <Link href="/micha" className="text-link">
-                Otwórz Michę <ArrowUpRight size={15} />
-              </Link>
-            </div>
+            <Link href="/micha" className="text-link shrink-0">
+              Micha <ArrowUpRight size={15} />
+            </Link>
           </div>
+          {todayIsVacation ? (
+            <div className="mb-4">
+              <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40">
+                <Umbrella size={13} /> Urlop
+              </span>
+            </div>
+          ) : (
+            plannedTodayGoal && (
+              <div className="mb-4 min-w-0">
+                <TodayGoalEditor weekday={todayWeekday} goal={plannedTodayGoal} training={isTrainingDay} />
+              </div>
+            )
+          )}
           {anyDietData ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <MacroBar label="Kalorie" consumed={todaySum.kcal} target={kcalFromGoal(todayGoal)} unit="kcal" barClass="bg-lime-400" />

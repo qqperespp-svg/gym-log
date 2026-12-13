@@ -654,8 +654,8 @@ export function WorkoutSession({
       )}
 
       <div className="flex flex-col gap-4 border-t border-white/[.06] pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-white">
-          <ChevronLeft size={17} /> Wróć do dashboardu
+        <Link href="/workouts" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-white">
+          <ChevronLeft size={17} /> Wróć do sesji
         </Link>
         <SessionButtons />
       </div>

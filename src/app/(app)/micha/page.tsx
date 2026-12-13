@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
-import { ArrowLeft, CheckCircle2, Plus, Scale, TrendingDown, TrendingUp, Umbrella, UtensilsCrossed } from "lucide-react";
+import { CheckCircle2, Plus, Scale, TrendingDown, TrendingUp, Umbrella, UtensilsCrossed } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { db } from "@/db";
 import { dietGoals, dietLogs, dietVacations, foodProducts, recipes, userFavorites, workouts, type DietLog } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -143,27 +144,23 @@ export default async function MichaPage({
   const todayTargets = todayIsVacation
     ? { protein: 0, fat: 0, carbs: 0, kcal: 0 }
     : { protein: todayGoal?.protein ?? 0, fat: todayGoal?.fat ?? 0, carbs: todayGoal?.carbs ?? 0, kcal: kcalFromGoal(todayGoal) };
-  const defaultTab =
-    params.scan === "1" ? "wprowadzanie" : params.tab === "liczenie" ? "liczenie" : "makro";
+  const defaultTab = params.scan === "1" ? "dziennik" : params.tab;
 
   return (
     <div className="space-y-7">
-      <header>
-        <Link
-          href="/dashboard"
-          className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-white"
-        >
-          <ArrowLeft size={16} /> Wróć do dashboardu
-        </Link>
-        <p className="eyebrow">Dieta i spożycie</p>
-        <h1 className="page-title flex items-center gap-3">
-          <UtensilsCrossed size={32} className="text-lime-400" /> Micha
-        </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Wpisz białko, tłuszcze i węglowodany — kcal liczą się automatycznie. Sprawdzaj, ile
-          jeszcze zostało do zjedzenia w ciągu dnia i tygodnia.
-        </p>
-      </header>
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-3">
+            <UtensilsCrossed size={28} className="text-lime-400" /> Micha
+          </span>
+        }
+        description="Dziennik posiłków, cele makro i narzędzia — skaner, zdjęcie talerza, przepisy, mieszanki."
+        action={
+          <Link href="/micha?scan=1" className="button-primary self-start">
+            <Plus size={18} /> Dodaj posiłek
+          </Link>
+        }
+      />
 
       {params.saved === "1" && (
         <div className="flex items-center gap-3 rounded-xl border border-lime-400/20 bg-lime-400/[.08] px-4 py-3 text-sm font-bold text-lime-200">
@@ -173,7 +170,7 @@ export default async function MichaPage({
 
       <MichaTabs
         defaultTab={defaultTab}
-        makro={
+        dziennik={
           <>
             <section className="grid gap-5 xl:grid-cols-2">
               {/* DZIŚ */}
@@ -292,14 +289,11 @@ export default async function MichaPage({
             </section>
 
             <section className="panel p-5 sm:p-7">
-              <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">
-                <Umbrella size={18} className="text-amber-300" /> Urlop
-              </h2>
+              <h2 className="font-extrabold text-white mb-1">Dodaj posiłek</h2>
               <p className="mb-5 text-sm text-slate-500">
-                W dniach urlopu kalorie i makro nie wliczają się do celów dziennych i tygodniowych.
-                Posiłki nadal możesz logować — służą tylko jako notatka.
+                Wyszukaj produkt, zeskanuj kod albo podaj makro ręcznie.
               </p>
-              <VacationForm vacations={vacationRows} />
+              <DietLogForm products={products} meals={todayMeals} mealNames={todayMealNames} favoriteIds={favoriteIds} autoScan={params.scan === "1"} />
             </section>
 
             <section className="panel p-5 sm:p-7">
@@ -428,18 +422,45 @@ export default async function MichaPage({
             </section>
           </>
         }
-        liczenie={
-          <section className="panel p-5 sm:p-7">
-            <h2 className="mb-1 font-extrabold text-white">Liczenie posiłku</h2>
-            <p className="mb-5 text-sm text-slate-500">
-              Najpierw zbierz wszystkie składniki mieszanki (ile weszło do garnka / miski).
-              Dopiero potem podaj, ile gramów z całości zjadłeś — makro przeliczy się proporcjonalnie.
-            </p>
-            <MealPortionForm products={products} meals={todayMeals} mealNames={todayMealNames} recipes={recipeRows} />
-          </section>
-        }
-        wprowadzanie={
+        cele={
           <>
+            <section className="panel p-5 sm:p-7">
+              <h2 className="font-extrabold text-white mb-1">Cele na dni tygodnia</h2>
+              <p className="mb-5 text-sm text-slate-500">
+                kcal = tłuszcze × 9 + węglowodany × 4 + białko × 4 (na gram). Oznacz, czy dany dzień
+                jest treningowy czy wolny, i ustaw liczbę posiłków oraz ich nazwy.
+              </p>
+              <DietGoalsForm goals={goals} />
+            </section>
+            <section className="panel p-5 sm:p-7">
+              <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">
+                <Umbrella size={18} className="text-amber-300" /> Urlop
+              </h2>
+              <p className="mb-5 text-sm text-slate-500">
+                W dniach urlopu kalorie i makro nie wliczają się do celów. Posiłki nadal możesz logować jako notatkę.
+              </p>
+              <VacationForm vacations={vacationRows} />
+            </section>
+            <section className="panel p-5 sm:p-7">
+              <h2 className="font-extrabold text-white mb-1">Planowanie kalorii (TDEE)</h2>
+              <p className="mb-5 text-sm text-slate-500">
+                Oblicz zapotrzebowanie, ustaw proporcje białko / węglowodany / tłuszcze i dodatek na
+                dzień treningowy. Po zapisie każdy dzień oznaczony jako „treningowy” dostanie
+                podwyższoną kalorykę, pozostałe — bazową.
+              </p>
+              <TdeeCalculator />
+            </section>
+          </>
+        }
+        narzedzia={
+          <>
+            <section className="panel p-5 sm:p-7">
+              <h2 className="mb-1 font-extrabold text-white">Liczenie posiłku</h2>
+              <p className="mb-5 text-sm text-slate-500">
+                Najpierw zbierz składniki mieszanki, potem ile gramów z całości zjadłeś — makro przeliczy się proporcjonalnie.
+              </p>
+              <MealPortionForm products={products} meals={todayMeals} mealNames={todayMealNames} recipes={recipeRows} />
+            </section>
             <section className="panel p-5 sm:p-7">
               <h2 className="font-extrabold text-white mb-1">Szacuj makro ze zdjęcia (AI)</h2>
               <p className="mb-5 text-sm text-slate-500">
@@ -447,22 +468,10 @@ export default async function MichaPage({
               </p>
               <MealEstimate meals={todayMeals} mealNames={todayMealNames} />
             </section>
-
-            <section className="panel p-5 sm:p-7">
-              <h2 className="font-extrabold text-white mb-1">Dziennik spożycia</h2>
-              <p className="mb-5 text-sm text-slate-500">
-                Dodaj posiłek — wyszukaj produkt po nazwie w katalogu, zeskanuj kod kreskowy / QR
-                (produkt wypełni się automatycznie z Open Food Facts) albo podaj makro ręcznie
-                (na 100 g), ustaw gramaturę i wybierz, do którego posiłku dnia go przypisać.
-              </p>
-              <DietLogForm products={products} meals={todayMeals} mealNames={todayMealNames} favoriteIds={favoriteIds} autoScan={params.scan === "1"} />
-            </section>
-
             <section className="panel p-5 sm:p-7">
               <h2 className="font-extrabold text-white mb-1">Posiłki złożone (przepisy)</h2>
               <p className="mb-5 text-sm text-slate-500">
-                Zbuduj posiłek z produktów katalogu (np. „Obiad = kurczak 150 g + ryż 80 g”), a makro
-                zsumuje się automatycznie. Dodajesz go do dziennika jednym kliknięciem.
+                Zbuduj posiłek z produktów katalogu — makro zsumuje się automatycznie.
               </p>
               <div className="grid gap-5 xl:grid-cols-2">
                 <div className="rounded-2xl border border-white/[.07] bg-black/15 p-4">
@@ -483,16 +492,6 @@ export default async function MichaPage({
                 </div>
               </div>
             </section>
-
-            <section className="panel p-5 sm:p-7">
-              <h2 className="font-extrabold text-white mb-1">Cele na dni tygodnia</h2>
-              <p className="mb-5 text-sm text-slate-500">
-                kcal = tłuszcze × 9 + węglowodany × 4 + białko × 4 (na gram). Oznacz, czy dany dzień
-                jest treningowy czy wolny, i ustaw liczbę posiłków oraz ich nazwy.
-              </p>
-              <DietGoalsForm goals={goals} />
-            </section>
-
             <section className="panel p-5 sm:p-7">
               <h2 className="font-extrabold text-white mb-1">Katalog produktów</h2>
               <p className="mb-5 text-sm text-slate-500">
@@ -554,17 +553,6 @@ export default async function MichaPage({
               </div>
             </section>
           </>
-        }
-        planowanie={
-          <section className="panel p-5 sm:p-7">
-            <h2 className="font-extrabold text-white mb-1">Planowanie kalorii (TDEE)</h2>
-            <p className="mb-5 text-sm text-slate-500">
-              Oblicz zapotrzebowanie, ustaw proporcje białko / węglowodany / tłuszcze i dodatek na
-              dzień treningowy. Po zapisie każdy dzień oznaczony jako „treningowy” dostanie
-              podwyższoną kalorykę, pozostałe — bazową (z proporcjami przeliczonymi na gramy).
-            </p>
-            <TdeeCalculator />
-          </section>
         }
       />
     </div>

@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { ArrowLeft, Bell, CheckCircle2, Download, Languages, Palette } from "lucide-react";
+import { Bell, CheckCircle2, Download, Languages, Palette } from "lucide-react";
 import { db } from "@/db";
 import { fitnessLogs, integrations, userSettings } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -9,6 +8,7 @@ import { disconnectGoogleFitAction } from "@/actions/integrations";
 import { Activity, Link2, Unlink } from "lucide-react";
 import { ImportForm } from "@/components/import-form";
 import { GoogleFitSyncForm } from "@/components/google-fit-sync-form";
+import { RestartTourButton } from "@/components/restart-tour-button";
 
 export const dynamic = "force-dynamic";
 
@@ -41,11 +41,13 @@ export default async function SettingsPage({
   return (
     <div className="space-y-7">
       <header>
-        <Link href="/dashboard" className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-white">
-          <ArrowLeft size={16} /> {lang === "en" ? "Back to dashboard" : "Wróć do dashboardu"}
-        </Link>
-        <p className="eyebrow">Settings / Ustawienia</p>
         <h1 className="page-title">{lang === "en" ? "Settings" : "Ustawienia"}</h1>
+        <p className="mt-2 text-sm text-slate-500">
+          {lang === "en" ? "Language, theme, reminders, backup and integrations." : "Język, motyw, przypomnienia, kopia zapasowa i integracje."}
+        </p>
+        <div className="mt-4">
+          <RestartTourButton />
+        </div>
       </header>
 
       {params.saved === "1" && (

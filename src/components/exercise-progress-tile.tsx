@@ -87,7 +87,7 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
                 key={id}
                 type="button"
                 onClick={() => setSort(id)}
-                className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ring-1 ${
+                className={`min-h-9 rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-wider ring-1 ${
                   sort === id ? "bg-white/10 text-white ring-white/20" : "text-slate-500 ring-transparent hover:text-slate-300"
                 }`}
               >
@@ -97,9 +97,9 @@ export function ExerciseProgressTile({ exercises, workouts }: ExerciseProgressPr
           </div>
         </div>
         <label className="relative mb-3 block">
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
-            className="input pl-9"
+            className="input pl-11"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Szukaj, np. smith, przysiad…"

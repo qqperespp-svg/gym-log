@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { ArrowLeft, ArrowUpRight, Award, BedDouble, Clock, Moon, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Award, BedDouble, Clock, Moon, TrendingUp } from "lucide-react";
 import { db } from "@/db";
 import { sleepLogs } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -136,16 +135,11 @@ export default async function SleepPage() {
   return (
     <div className="space-y-7">
       <header>
-        <Link href="/dashboard" className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-white">
-          <ArrowLeft size={16} /> Wróć do dashboardu
-        </Link>
-        <p className="eyebrow">Regeneracja</p>
         <h1 className="page-title flex items-center gap-3">
-          <Moon size={32} className="text-violet-400" /> Sen
+          <Moon size={28} className="text-violet-400" /> Sen
         </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Statystyki snu z Google Fit — czas, fazy (głęboki / REM / płytki) i czuwanie. Dane z Twojej
-          opaski synchronizowane przez Mi Fitness → Google Fit.
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+          Czas, fazy i czuwanie z Google Fit. Dane z opaski przez Mi Fitness → Google Fit.
         </p>
       </header>
 
@@ -288,9 +282,6 @@ export default async function SleepPage() {
         </section>
       )}
 
-      <Link href="/dashboard" className="text-link inline-flex items-center gap-2">
-        <ArrowLeft size={15} /> Wróć do dashboardu
-      </Link>
     </div>
   );
 }

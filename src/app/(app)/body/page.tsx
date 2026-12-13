@@ -5,6 +5,8 @@ import { listBodyMeasurements, listProgressPhotos } from "@/lib/body-guard";
 import { saveBodyAction, updateBodyAction } from "@/actions/body";
 import { BodyCharts } from "@/components/body-charts";
 import { BodyTabs } from "@/components/body-tabs";
+import { PageHeader } from "@/components/page-header";
+import { ProgressTabs } from "@/components/progress-tabs";
 import { ProgressPhotos } from "@/components/progress-photos";
 import { DeleteMeasurementButton } from "@/components/delete-measurement-button";
 import { ImportBodyPdf } from "@/components/import-body-pdf";
@@ -55,14 +57,9 @@ export default async function BodyPage({
 
   return (
     <div className="space-y-7">
-      <header className="space-y-4">
-        <div>
-          <p className="eyebrow">Pomiar ciała</p>
-          <h1 className="page-title">Ciało</h1>
-          <p className="mt-2 text-sm text-slate-500">Wzrost, waga i wymiary. Śledź progres z każdą sesją.</p>
-        </div>
-        <BodyTabs />
-      </header>
+      <PageHeader title="Postępy" description="Waga, obwody i zdjęcia sylwetki." />
+      <ProgressTabs />
+      <BodyTabs />
 
       {params.saved === "1" && (
         <div className="rounded-xl border border-lime-400/20 bg-lime-400/[.08] px-4 py-3 text-sm text-lime-200">

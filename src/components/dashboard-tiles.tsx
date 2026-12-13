@@ -22,7 +22,7 @@ export type TileDef = {
   node: React.ReactNode;
 };
 
-const STORAGE_KEY = "gymrat:dashboard-tiles-v2";
+const STORAGE_KEY = "gymrat:dashboard-tiles-v3";
 
 type Layout = { order: string[]; size: Record<string, TileSize>; hidden: Record<string, boolean> };
 
@@ -121,7 +121,7 @@ export function DashboardTiles({ tiles }: { tiles: TileDef[] }) {
               (1/2/3 kolumny) albo ukryj moduł. Układ zapisuje się na tym urządzeniu.
             </>
           ) : (
-            <>W trybie modyfikacji zmienisz kolejność, rozmiar i widoczność modułów.</>
+            <>Opcjonalne moduły poniżej. W trybie modyfikacji zmienisz kolejność i rozmiar.</>
           )}
         </p>
         <button

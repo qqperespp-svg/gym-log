@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { workoutPrograms } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { ImportBodyPdf } from "@/components/import-body-pdf";
+import { PageHeader } from "@/components/page-header";
+import { ProgressTabs } from "@/components/progress-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -48,13 +50,8 @@ export default async function ReportsPage() {
 
   return (
     <div className="space-y-7">
-      <header>
-        <p className="eyebrow">Wydruki i PDF</p>
-        <h1 className="page-title">Raporty</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Wszystkie raporty w jednym miejscu — trening, Micha i ciało.
-        </p>
-      </header>
+      <PageHeader title="Postępy" description="Wydruki PDF — trening, Micha, ciało i raport dzienny." />
+      <ProgressTabs />
 
       <section className="panel p-5 sm:p-7">
         <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">

@@ -7,6 +7,7 @@ import {
   Flame,
   Play,
   Plus,
+  Sparkles,
   Target,
   TrendingDown,
   TrendingUp,
@@ -22,6 +23,7 @@ import { dayHasScheduledTraining, resolveGoalForDay, scheduledTrainingDayKeys } 
 import { Droplets } from "lucide-react";
 import { WeeklyGoalCard } from "@/components/weekly-goal-card";
 import { DashboardTiles } from "@/components/dashboard-tiles";
+import { PageHeader } from "@/components/page-header";
 import { MacroBar } from "@/components/macro-bar";
 import { StepsCard } from "@/components/steps-card";
 import { SleepCard } from "@/components/sleep-card";
@@ -282,19 +284,15 @@ export default async function DashboardPage({
           <Trophy size={18} /> Trening zakończony. Dobra robota!
         </div>
       )}
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow">Centrum dowodzenia</p>
-          <h1 className="page-title">
-            Siema, {firstName}{" "}
-            <span className="inline-block origin-bottom-right rotate-12">👋</span>
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">Gotowy dołożyć kolejny kilogram?</p>
-        </div>
-        <Link href="/workouts/new" className="button-primary self-start sm:self-auto">
-          <Plus size={18} /> Zaplanuj trening
-        </Link>
-      </header>
+      <PageHeader
+        title={`Dziś, ${firstName}`}
+        description="Trening, Micha, woda i sen — w tej kolejności."
+        action={
+          <Link href="/workouts/new" className="button-primary">
+            <Plus size={18} /> Zaplanuj trening
+          </Link>
+        }
+      />
 
       {active && (
         <section className="relative overflow-hidden rounded-2xl border border-lime-400/25 bg-gradient-to-r from-lime-400/[.13] via-lime-400/[.05] to-transparent p-5 sm:p-7">
@@ -375,6 +373,123 @@ export default async function DashboardPage({
         ))}
       </section>
 
+      <section className="space-y-5">
+        <div className="panel p-5 sm:p-6" data-kcal-remaining={Math.max(0, kcalFromGoal(todayGoal) - todaySum.kcal)}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UtensilsCrossed size={19} className="text-lime-400" />
+              <h2 className="font-extrabold text-white">
+                Micha · {WEEKDAYS[todayWeekday - 1]?.label}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              {todayIsVacation ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40">
+                  <Umbrella size={13} /> Urlop
+                </span>
+              ) : (
+                plannedTodayGoal && (
+                  <TodayGoalEditor weekday={todayWeekday} goal={plannedTodayGoal} training={isTrainingDay} />
+                )
+              )}
+              <Link href="/micha" className="text-link">
+                Otwórz Michę <ArrowUpRight size={15} />
+              </Link>
+            </div>
+          </div>
+          {anyDietData ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <MacroBar label="Kalorie" consumed={todaySum.kcal} target={kcalFromGoal(todayGoal)} unit="kcal" barClass="bg-lime-400" />
+              <MacroBar label="Tłuszcze" consumed={todaySum.fat} target={todayGoal?.fat ?? 0} unit="g" barClass="bg-amber-400" />
+              <MacroBar label="Węglowodany" consumed={todaySum.carbs} target={todayGoal?.carbs ?? 0} unit="g" barClass="bg-rose-400" />
+              <MacroBar label="Białko" consumed={todaySum.protein} target={todayGoal?.protein ?? 0} unit="g" barClass="bg-sky-400" />
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">
+              Ustaw cele i loguj spożycie w <b>Micha</b>.
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="panel p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-extrabold text-white">
+                <Droplets size={19} className="text-sky-400" /> Nawodnienie
+              </h2>
+              <Link href="/nawodnienie" className="text-link">
+                Otwórz <ArrowUpRight size={15} />
+              </Link>
+            </div>
+            <div className="flex items-end justify-between">
+              <b className="text-2xl font-black text-sky-300">
+                {todayWater.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} l
+              </b>
+              <span className="text-xs text-slate-500">
+                cel {waterGoal.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} l
+              </span>
+            </div>
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/[.05]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-300 transition-all"
+                style={{ width: `${Math.min(100, Math.round((todayWater / waterGoal) * 100))}%` }}
+              />
+            </div>
+          </div>
+          <SleepCard logs={sleepRows} />
+        </div>
+
+        <div className="panel p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-extrabold text-white">Ciało</h2>
+            <Link href="/body" className="text-link">
+              Pomiary <ArrowUpRight size={15} />
+            </Link>
+          </div>
+          {hasMeasurements ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {bodyMetrics.map((m) => (
+                <article key={m.key} className="rounded-2xl border border-white/[.07] bg-black/15 p-4">
+                  <p className="text-xs font-semibold text-slate-500">{m.label}</p>
+                  <div className="mt-2 flex items-baseline gap-1">
+                    <b className="text-xl font-black tracking-tight text-white">
+                      {m.latest != null ? m.latest.toFixed(1) : "—"}
+                    </b>
+                    <span className="text-[10px] font-semibold text-slate-500">{m.latest != null ? m.unit : ""}</span>
+                  </div>
+                  <div className="mt-2">
+                    <MeasurementTrend first={m.first} latest={m.latest} unit={m.unit} />
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">
+              Zapisz wagę i obwody w <b>Postępy → Ciało</b>.
+            </p>
+          )}
+        </div>
+
+        <article className="panel p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles size={19} className="text-lime-400" />
+              <h2 className="font-extrabold text-white">EjAj</h2>
+            </div>
+            <Link href="/analiza" className="text-link">
+              Analiza <ArrowUpRight size={15} />
+            </Link>
+          </div>
+          <p className="mt-2 text-sm leading-6 text-slate-400">
+            {settingsRows[0]?.analysisGoal
+              ? settingsRows[0].analysisGoal
+              : "Ustaw cel w Postępy → EjAj. Agent patrzy na treningi, Michę, ciało, sen i wodę."}
+          </p>
+        </article>
+      </section>
+
+      <div className="space-y-3">
+        <p className="text-xs font-bold text-slate-500">Więcej na dziś — układ zapisuje się na tym urządzeniu</p>
       <DashboardTiles
         tiles={[
           {
@@ -442,155 +557,9 @@ export default async function DashboardPage({
             ),
           },
           {
-            id: "body",
-            label: "Wymiary ciała",
-            node: (
-              <div className="panel p-5 sm:p-6">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="font-extrabold text-white">Wymiary ciała</h2>
-                  <Link href="/body" className="text-link">
-                    Zobacz pomiary <ArrowUpRight size={15} />
-                  </Link>
-                </div>
-                {hasMeasurements ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {bodyMetrics.map((m) => (
-                      <article
-                        key={m.key}
-                        className="rounded-2xl border border-white/[.07] bg-black/15 p-4"
-                      >
-                        <p className="text-xs font-semibold text-slate-500">{m.label}</p>
-                        <div className="mt-2 flex items-baseline gap-1">
-                          <b className="text-xl font-black tracking-tight text-white">
-                            {m.latest != null ? m.latest.toFixed(1) : "—"}
-                          </b>
-                          <span className="text-[10px] font-semibold text-slate-500">
-                            {m.latest != null ? m.unit : ""}
-                          </span>
-                        </div>
-                        <div className="mt-2">
-                          <MeasurementTrend first={m.first} latest={m.latest} unit={m.unit} />
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    Zapisuj wagę, wzrost i obwody w zakładce <b>Ciało</b>. Porównuj pierwszy i
-                    najnowszy wpis.
-                  </p>
-                )}
-              </div>
-            ),
-          },
-          {
-            id: "diet",
-            label: "Micha",
-            defaultSize: "l",
-            node: (
-              <div className="panel p-5 sm:p-6" data-kcal-remaining={Math.max(0, kcalFromGoal(todayGoal) - todaySum.kcal)}>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <UtensilsCrossed size={19} className="text-lime-400" />
-                    <h2 className="font-extrabold text-white">
-                      Dzisiaj · {WEEKDAYS[todayWeekday - 1]?.label}
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {todayIsVacation ? (
-                      <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40">
-                        <Umbrella size={13} /> Urlop — nie liczymy
-                      </span>
-                    ) : (
-                      plannedTodayGoal && (
-                        <TodayGoalEditor weekday={todayWeekday} goal={plannedTodayGoal} training={isTrainingDay} />
-                      )
-                    )}
-                    <Link href="/micha" className="text-link">
-                      Otwórz Michę <ArrowUpRight size={15} />
-                    </Link>
-                  </div>
-                </div>
-                {anyDietData ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <MacroBar
-                      label="Kalorie"
-                      consumed={todaySum.kcal}
-                      target={kcalFromGoal(todayGoal)}
-                      unit="kcal"
-                      barClass="bg-lime-400"
-                    />
-                    <MacroBar
-                      label="Tłuszcze"
-                      consumed={todaySum.fat}
-                      target={todayGoal?.fat ?? 0}
-                      unit="g"
-                      barClass="bg-amber-400"
-                    />
-                    <MacroBar
-                      label="Węglowodany"
-                      consumed={todaySum.carbs}
-                      target={todayGoal?.carbs ?? 0}
-                      unit="g"
-                      barClass="bg-rose-400"
-                    />
-                    <MacroBar
-                      label="Białko"
-                      consumed={todaySum.protein}
-                      target={todayGoal?.protein ?? 0}
-                      unit="g"
-                      barClass="bg-sky-400"
-                    />
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    Ustaw dzienne cele (tłuszcze, węglowodany, białko) i loguj spożycie w zakładce{" "}
-                    <b>Micha</b>.
-                  </p>
-                )}
-              </div>
-            ),
-          },
-          {
             id: "steps",
             label: "Kroki",
             node: <StepsCard logs={fitnessRows} />,
-          },
-          {
-            id: "sleep",
-            label: "Sen",
-            defaultSize: "m",
-            node: <SleepCard logs={sleepRows} />,
-          },
-          {
-            id: "water",
-            label: "Nawodnienie",
-            node: (
-              <div className="panel p-5 sm:p-6">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 font-extrabold text-white">
-                    <Droplets size={19} className="text-sky-400" /> Nawodnienie
-                  </h2>
-                  <Link href="/nawodnienie" className="text-link">
-                    Otwórz <ArrowUpRight size={15} />
-                  </Link>
-                </div>
-                <div className="flex items-end justify-between">
-                  <b className="text-2xl font-black text-sky-300">
-                    {todayWater.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} l
-                  </b>
-                  <span className="text-xs text-slate-500">
-                    cel {waterGoal.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} l
-                  </span>
-                </div>
-                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/[.05]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-300 transition-all"
-                    style={{ width: `${Math.min(100, Math.round((todayWater / waterGoal) * 100))}%` }}
-                  />
-                </div>
-              </div>
-            ),
           },
           {
             id: "workouts",
@@ -670,6 +639,7 @@ export default async function DashboardPage({
           },
         ]}
       />
+      </div>
     </div>
   );
 }

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { asc, desc, eq } from "drizzle-orm";
 import { Plus } from "lucide-react";
 import { WorkoutList } from "@/components/workout-list";
+import { PageHeader } from "@/components/page-header";
+import { TrainingTabs } from "@/components/training-tabs";
 import { db } from "@/db";
 import { exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -78,18 +80,16 @@ export default async function WorkoutsPage() {
 
   return (
     <div className="space-y-7">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow">Dziennik treningowy</p>
-          <h1 className="page-title">Twoje treningi</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Otwieraj sesje, zapisuj serie i śledź wykonanie.
-          </p>
-        </div>
-        <Link href="/workouts/new" className="button-primary self-start sm:self-auto">
-          <Plus size={18} /> Nowy trening
-        </Link>
-      </header>
+      <PageHeader
+        title="Trening"
+        description="Sesje, programy i biblioteka ćwiczeń w jednym miejscu."
+        action={
+          <Link href="/workouts/new" className="button-primary">
+            <Plus size={18} /> Nowy trening
+          </Link>
+        }
+      />
+      <TrainingTabs />
       <WorkoutList workouts={items} />
 
     </div>

@@ -1,5 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { ExerciseLibrary } from "@/components/exercise-library";
+import { PageHeader } from "@/components/page-header";
+import { TrainingTabs } from "@/components/training-tabs";
 import { db } from "@/db";
 import { exerciseDefinitions } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -21,11 +23,11 @@ export default async function ExercisesPage() {
     .orderBy(asc(exerciseDefinitions.name));
   return (
     <div className="space-y-7">
-      <header>
-        <p className="eyebrow">Ponad 200 ruchów</p>
-        <h1 className="page-title">Biblioteka ćwiczeń</h1>
-        <p className="mt-2 text-sm text-slate-500">Przeszukuj katalog lub dodawaj własne ćwiczenia.</p>
-      </header>
+      <PageHeader
+        title="Trening"
+        description="Przeszukuj katalog albo dodawaj własne ruchy. Zdjęcie ustawienia sprzętu jest przy każdym ćwiczeniu."
+      />
+      <TrainingTabs />
       <ExerciseLibrary exercises={items} />
     </div>
   );

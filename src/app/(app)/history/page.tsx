@@ -6,6 +6,8 @@ import { exercises, exerciseSets, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { ExerciseProgressTile } from "@/components/exercise-progress-tile";
 import { PlanAgainButton } from "@/components/plan-again-button";
+import { PageHeader } from "@/components/page-header";
+import { ProgressTabs } from "@/components/progress-tabs";
 import { isFlagOn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -116,11 +118,11 @@ export default async function HistoryPage() {
   });
   return (
     <div className="space-y-7">
-      <header>
-        <p className="eyebrow">Liczby nie kłamią</p>
-        <h1 className="page-title">Historia i progres</h1>
-        <p className="mt-2 text-sm text-slate-500">Wyniki liczone z każdej wykonanej serii.</p>
-      </header>
+      <PageHeader
+        title="Postępy"
+        description="Siła, ciało, raporty i EjAj. Wyniki z każdej wykonanej serii."
+      />
+      <ProgressTabs />
       <section className="grid gap-4 sm:grid-cols-3">
         {[
           { icon: Dumbbell, label: "Ukończone sesje", value: sessions.length.toString() },
@@ -172,7 +174,6 @@ export default async function HistoryPage() {
       </section>
       {exercisesData.length > 0 && (
         <section className="panel p-5 sm:p-7">
-          <h2 className="mb-3 font-extrabold text-white">Historia ćwiczeń — progres</h2>
           <ExerciseProgressTile
             exercises={exercisesData}
             workouts={workoutsProgress.map((w) => {

@@ -33,10 +33,10 @@ export function ProgramList({ programs }: { programs: Item[] }) {
       </div>
     );
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-3 lg:grid-cols-2">
       {items.map((item) => (
-        <article key={item.id} className="panel p-5">
-          <div className="mb-5 flex items-start gap-4">
+        <article key={item.id} className="panel min-w-0 max-w-full overflow-hidden p-4">
+          <div className="mb-4 flex min-w-0 items-start gap-3">
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-lime-400/10 text-lime-400">
               <Layers3 size={22} />
             </span>

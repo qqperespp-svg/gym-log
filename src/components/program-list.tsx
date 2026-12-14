@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
-import { CalendarPlus, Dumbbell, Edit3, FileDown, Layers3, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, Dumbbell, Edit3, Layers3, Plus, Trash2 } from "lucide-react";
 import { deleteProgramAction } from "@/actions/programs";
 
 type Item = { id: number; name: string; description: string; exerciseCount: number; totalSets: number };
@@ -33,10 +33,10 @@ export function ProgramList({ programs }: { programs: Item[] }) {
       </div>
     );
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-3 lg:grid-cols-2">
       {items.map((item) => (
-        <article key={item.id} className="panel p-5">
-          <div className="mb-5 flex items-start gap-4">
+        <article key={item.id} className="panel min-w-0 max-w-full overflow-hidden p-4">
+          <div className="mb-4 flex min-w-0 items-start gap-3">
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-lime-400/10 text-lime-400">
               <Layers3 size={22} />
             </span>
@@ -65,9 +65,6 @@ export function ProgramList({ programs }: { programs: Item[] }) {
             </Link>
             <Link href={`/programs/${item.id}/edit`} className="button-secondary text-sm">
               <Edit3 size={16} /> Edytuj
-            </Link>
-            <Link href={`/programs/${item.id}/print`} className="button-secondary text-sm">
-              <FileDown size={16} /> PDF
             </Link>
           </div>
         </article>

@@ -3,6 +3,8 @@ import { Geist } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
@@ -18,10 +20,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pl">
+    <html lang="pl" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=JSON.parse(localStorage.getItem("gymrat:theme")||"{}");if(t.theme)document.documentElement.setAttribute("data-theme",t.theme);if(t.accent)document.documentElement.setAttribute("data-accent",t.accent);}catch(e){}`,
+          }}
+        />
+      </head>
       <body className={`${geist.variable} bg-[#0b0f14] text-slate-200 antialiased`}>
         {children}
         <ServiceWorkerRegister />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

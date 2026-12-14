@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import { CalendarDays, Clock3, Dumbbell, Edit3, Play, Plus, Trash2 } from "lucide-react";
 import { deleteWorkoutAction } from "@/actions/workouts";
+import { PlanAgainButton } from "@/components/plan-again-button";
 
 type Item = {
   id: number;
@@ -30,7 +31,7 @@ export function WorkoutList({ workouts }: { workouts: Item[] }) {
   }
   if (!optimistic.length)
     return (
-      <div className="empty-state">
+      <div className="empty-state" data-tour="workout-list">
         <span className="empty-icon">
           <Dumbbell size={30} />
         </span>
@@ -42,73 +43,80 @@ export function WorkoutList({ workouts }: { workouts: Item[] }) {
       </div>
     );
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid min-w-0 gap-3 xl:grid-cols-2" data-tour="workout-list">
       {optimistic.map((item) => {
         const active = item.status !== "completed";
         return (
-          <article
-            key={item.id}
-            className="panel group p-5 transition duration-300 hover:-translate-y-0.5 hover:border-lime-400/20"
-          >
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-lime-400/10 text-lime-400">
-                  <Dumbbell size={22} />
-                </span>
-                <div className="min-w-0">
-                  <div className="mb-1 flex items-center gap-2">
-                    <h3 className="truncate font-extrabold text-white">{item.title}</h3>
-                    <span
-                      className={`status ${
-                        item.status === "completed"
-                          ? "status-done"
-                          : item.status === "in_progress"
-                            ? "status-progress"
-                            : "status-planned"
-                      }`}
-                    >
-                      {item.status === "completed"
-                        ? "Ukończony"
+          <article key={item.id} className="panel min-w-0 max-w-full overflow-hidden p-4">
+            <div className="mb-3 flex min-w-0 items-start gap-2.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lime-400/10 text-lime-400">
+                <Dumbbell size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <h3 className="max-w-full truncate text-[15px] font-extrabold text-white">{item.title}</h3>
+                  <span
+                    className={`status ${
+                      item.status === "completed"
+                        ? "status-done"
                         : item.status === "in_progress"
-                          ? "W trakcie"
-                          : "Plan"}
-                    </span>
-                  </div>
-                  <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <CalendarDays size={14} /> {item.date}{" "}
-                    <span className="mx-1">•</span>
-                    <Clock3 size={14} /> {item.durationMinutes} min
-                  </p>
+                          ? "status-progress"
+                          : "status-planned"
+                    }`}
+                  >
+                    {item.status === "completed"
+                      ? "Ukończony"
+                      : item.status === "in_progress"
+                        ? "W trakcie"
+                        : "Plan"}
+                  </span>
                 </div>
+                <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    <CalendarDays size={12} /> {item.date}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock3 size={12} /> {item.durationMinutes} min
+                  </span>
+                </p>
               </div>
-              <div className="flex shrink-0 gap-1">
-                <Link href={`/workouts/${item.id}/edit`} className="icon-button">
-                  <Edit3 size={17} />
+              <div className="flex shrink-0">
+                <Link href={`/workouts/${item.id}/edit`} className="icon-button" aria-label="Edytuj">
+                  <Edit3 size={16} />
                 </Link>
-                <button onClick={() => remove(item.id)} className="icon-button hover:!text-rose-300">
-                  <Trash2 size={17} />
+                <button onClick={() => remove(item.id)} className="icon-button hover:!text-rose-300" aria-label="Usuń">
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
-            <div className="mb-4 grid grid-cols-3 divide-x divide-white/[.06] rounded-xl bg-black/20 px-2 py-3 text-center">
-              <div>
+            <div className="mb-3 grid grid-cols-3 rounded-xl bg-black/20 py-2.5 text-center">
+              <div className="min-w-0 px-1">
                 <b className="block text-sm text-white">{item.exerciseCount}</b>
-                <span className="text-[10px] uppercase tracking-wider text-slate-600">ćwiczeń</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-600">ćw.</span>
               </div>
-              <div>
+              <div className="min-w-0 border-x border-white/[.06] px-1">
                 <b className="block text-sm text-white">{item.totalSets}</b>
-                <span className="text-[10px] uppercase tracking-wider text-slate-600">serii</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-600">serii</span>
               </div>
-              <div>
-                <b className="block text-sm text-white">{item.volume.toLocaleString("pl-PL")} kg</b>
-                <span className="text-[10px] uppercase tracking-wider text-slate-600">objętości</span>
+              <div className="min-w-0 px-1">
+                <b className="block truncate text-sm text-white">
+                  {item.volume.toLocaleString("pl-PL", { maximumFractionDigits: 0 })}
+                </b>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-600">kg</span>
               </div>
             </div>
-            {active && (
-              <Link href={`/workouts/${item.id}/session`} className="button-primary w-full justify-center text-sm">
-                <Play size={16} /> Otwórz trening
-              </Link>
-            )}
+            <div className="flex min-w-0 flex-col gap-2">
+              {active && (
+                <Link href={`/workouts/${item.id}/session`} className="button-primary w-full justify-center text-sm">
+                  <Play size={16} /> Otwórz trening
+                </Link>
+              )}
+              <PlanAgainButton
+                workoutId={item.id}
+                variant={active ? "secondary" : "primary"}
+                className="w-full min-w-0 text-sm"
+              />
+            </div>
           </article>
         );
       })}

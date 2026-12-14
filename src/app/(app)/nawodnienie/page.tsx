@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { ArrowLeft, CheckCircle2, Droplets, GlassWater, Trash2 } from "lucide-react";
+import { CheckCircle2, Droplets, GlassWater, Trash2 } from "lucide-react";
 import { db } from "@/db";
 import { userSettings, waterLogs } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -31,12 +30,8 @@ export default async function HydrationPage({
   return (
     <div className="space-y-7">
       <header>
-        <Link href="/dashboard" className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-white">
-          <ArrowLeft size={16} /> Wróć do dashboardu
-        </Link>
-        <p className="eyebrow">Nawodnienie</p>
         <h1 className="page-title flex items-center gap-3">
-          <Droplets size={32} className="text-sky-400" /> Nawodnienie
+          <Droplets size={28} className="text-sky-400" /> Nawodnienie
         </h1>
         <p className="mt-2 text-sm text-slate-500">
           Loguj wypitą wodę — cel dzienny i pasek postępu (cel ustawisz w Ustawieniach).
@@ -81,7 +76,7 @@ export default async function HydrationPage({
         </div>
       </section>
 
-      <section className="panel p-5 sm:p-7">
+      <section className="panel overflow-hidden p-5 sm:p-7">
         <h2 className="mb-4 font-extrabold text-white">Ostatnie wpisy</h2>
         {logs.length ? (
           <div className="overflow-x-auto">

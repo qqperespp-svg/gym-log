@@ -7,8 +7,9 @@
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: dark; }
-body { margin: 0; background: var(--background); font-family: var(--font-geist), Arial, sans-serif; }
+html { color-scheme: dark; overflow-x: hidden; }
+body { margin: 0; max-width: 100%; overflow-x: hidden; background: var(--background); font-family: var(--font-geist), Arial, sans-serif; }
+img, svg, video, canvas { max-width: 100%; }
 button, a, input, select, textarea { transition-property: color, background-color, border-color, opacity, transform, box-shadow; transition-duration: 180ms; }
 button, select { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
@@ -24,19 +25,28 @@ option { background: #11171f; color: #e2e8f0; }
   mask-image: linear-gradient(to bottom, black, transparent 90%);
 }
 
-.panel { @apply rounded-2xl border border-white/[.07] bg-[#11171f] shadow-[0_12px_40px_rgba(0,0,0,.16)]; }
+.panel { @apply max-w-full min-w-0 rounded-2xl border border-white/[.07] bg-[#11171f] shadow-[0_12px_40px_rgba(0,0,0,.16)]; overflow-x: clip; }
 .page-title { @apply text-3xl font-black tracking-[-.045em] text-white sm:text-4xl; }
 .eyebrow { @apply mb-2 text-[10px] font-black uppercase tracking-[.22em] text-lime-400; }
 .icon-box { @apply grid size-11 shrink-0 place-items-center rounded-xl bg-lime-400/10 text-lime-400; }
 
-.button-primary { @apply inline-flex min-h-11 items-center gap-2 rounded-xl bg-lime-400 px-5 py-2.5 font-extrabold text-slate-950 shadow-[0_8px_24px_rgba(163,230,53,.13)] hover:bg-lime-300 active:scale-[.98] disabled:opacity-55; }
-.button-secondary { @apply inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-5 py-2.5 font-bold text-slate-300 hover:border-white/20 hover:bg-white/[.07] hover:text-white active:scale-[.98]; }
+.button-primary { @apply inline-flex max-w-full min-h-11 items-center justify-center gap-2 rounded-xl bg-lime-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 shadow-[0_8px_24px_rgba(163,230,53,.13)] hover:bg-lime-300 active:scale-[.98] disabled:opacity-55 sm:px-5; }
+.button-secondary { @apply inline-flex max-w-full min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-4 py-2.5 text-sm font-bold text-slate-300 hover:border-white/20 hover:bg-white/[.07] hover:text-white active:scale-[.98] sm:px-5; }
 .icon-button { @apply grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-white; }
 .text-link { @apply inline-flex items-center gap-1 text-xs font-bold text-lime-400 hover:text-lime-300; }
 
-.field-label { @apply block space-y-2 text-xs font-bold text-slate-400; }
-.input, .input-shell, .select-shell { @apply w-full rounded-xl border border-white/[.08] bg-black/20 text-sm font-medium text-slate-200 outline-none focus-within:border-lime-400/50 focus-within:ring-2 focus-within:ring-lime-400/5; }
+.field-label { @apply block min-w-0 space-y-2 text-xs font-bold text-slate-400; }
+.input, .input-shell, .select-shell { @apply w-full min-w-0 max-w-full rounded-xl border border-white/[.08] bg-black/20 text-sm font-medium text-slate-200 outline-none focus-within:border-lime-400/50 focus-within:ring-2 focus-within:ring-lime-400/5; }
 .input { @apply min-h-12 px-4 py-3 placeholder:text-slate-700 focus:border-lime-400/50 focus:ring-2 focus:ring-lime-400/5; }
+select.input {
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'><path d='M1 1.5L6 6.5L11 1.5' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 12px 8px;
+  padding-right: 2.4rem;
+  field-sizing: fixed;
+}
 .input-shell, .select-shell { @apply flex min-h-12 items-center gap-3 px-4 text-slate-600; }
 .input-shell input, .select-shell select { @apply min-w-0 flex-1 self-stretch bg-transparent text-sm font-medium text-slate-200 outline-none placeholder:text-slate-700; }
 .select-shell select { appearance: none; }
@@ -48,7 +58,7 @@ textarea.input { line-height: 1.6; }
   color: var(--accent-300, #bef264);
 }
 
-.stat-card { @apply flex items-center gap-4 rounded-2xl border border-white/[.07] bg-[#11171f] p-5 shadow-[0_12px_40px_rgba(0,0,0,.12)]; }
+.stat-card { @apply flex min-w-0 max-w-full items-center gap-4 overflow-x-clip rounded-2xl border border-white/[.07] bg-[#11171f] p-4 shadow-[0_12px_40px_rgba(0,0,0,.12)] sm:p-5; }
 .stat-icon { @apply grid size-11 shrink-0 place-items-center rounded-xl; }
 .stat-lime { @apply bg-lime-400/10 text-lime-400; }
 .stat-blue { @apply bg-sky-400/10 text-sky-400; }
@@ -131,6 +141,10 @@ textarea.input { line-height: 1.6; }
 :root[data-theme="light"] .nav-link:hover { color: #0f172a; background-color: rgba(15,23,42,.04); }
 :root[data-theme="light"] .nav-link-active { background-color: rgba(163,230,53,.15); color: #0f172a; }
 
+/* Dodatkowe odcienie motywów */
+:root[data-accent="cyan"] { --accent: #22d3ee; --accent-300: #67e8f9; }
+:root[data-accent="fuchsia"] { --accent: #e879f9; --accent-300: #f0abfc; }
+:root[data-accent="orange"] { --accent: #fb923c; --accent-300: #fdba74; }
 /* ============ KOLORY MOTYWU (data-accent) ============ */
 
 :root { --accent: #a3e635; --accent-300: #bef264; }
@@ -448,12 +462,83 @@ textarea.input { line-height: 1.6; }
 @media print {
   aside, nav, form, button, .print-hide { display: none !important; }
   main { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  img { max-width: 100% !important; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .break-inside-avoid { break-inside: avoid; }
   body { background: #ffffff !important; color: #000000 !important; }
   .panel, .stat-card { border: 1px solid #d1d5db !important; box-shadow: none !important; background: #ffffff !important; }
   .text-white, .text-slate-100, .text-slate-200, .text-slate-300 { color: #111827 !important; }
   .text-slate-400, .text-slate-500, .text-slate-600 { color: #4b5563 !important; }
   .text-lime-300, .text-lime-400, .text-sky-300, .text-sky-400, .text-emerald-300, .text-amber-300, .text-rose-300 { color: #111827 !important; }
-  .bg-lime-400, .bg-lime-400\/10, .bg-lime-400\/15, .bg-black\/15 { background: #f3f4f6 !important; }
+  .bg-lime-400, .bg-lime-400\/10, .bg-lime-400\/15, .bg-black\/15, .bg-black\/30 { background: #f3f4f6 !important; }
+  .bg-\[\#0b0f14\], .bg-\[\#11161d\] { background: #ffffff !important; }
   [class*="bg-white/["] { background: #f3f4f6 !important; }
   .rounded-2xl, .rounded-xl, .rounded-lg { border-radius: 8px !important; }
+}
+
+/* Spójny kolor akcentu: wszystkie pomocnicze utility używają wybranego motywu. */
+:root { --accent-unified: #a3e635; --accent-unified-soft: #bef264; }
+:root[data-accent="lime"] { --accent-unified: #a3e635; --accent-unified-soft: #bef264; }
+:root[data-accent="sky"] { --accent-unified: #38bdf8; --accent-unified-soft: #7dd3fc; }
+:root[data-accent="violet"] { --accent-unified: #a78bfa; --accent-unified-soft: #c4b5fd; }
+:root[data-accent="rose"] { --accent-unified: #fb7185; --accent-unified-soft: #fda4af; }
+:root[data-accent="amber"] { --accent-unified: #fbbf24; --accent-unified-soft: #fcd34d; }
+:root[data-accent="emerald"] { --accent-unified: #34d399; --accent-unified-soft: #6ee7b7; }
+:root[data-accent="cyan"] { --accent-unified: #22d3ee; --accent-unified-soft: #67e8f9; }
+:root[data-accent="fuchsia"] { --accent-unified: #e879f9; --accent-unified-soft: #f0abfc; }
+:root[data-accent="orange"] { --accent-unified: #fb923c; --accent-unified-soft: #fdba74; }
+:root[data-accent] .text-sky-400, :root[data-accent] .text-violet-400, :root[data-accent] .text-rose-400, :root[data-accent] .text-amber-400, :root[data-accent] .text-emerald-400, :root[data-accent] .text-cyan-400, :root[data-accent] .text-fuchsia-400 { color: var(--accent-unified) !important; }
+:root[data-accent] .text-sky-300, :root[data-accent] .text-violet-300, :root[data-accent] .text-rose-300, :root[data-accent] .text-amber-300, :root[data-accent] .text-emerald-300, :root[data-accent] .text-cyan-300, :root[data-accent] .text-fuchsia-300 { color: var(--accent-unified-soft) !important; }
+:root[data-accent] .bg-sky-400, :root[data-accent] .bg-violet-400, :root[data-accent] .bg-rose-400, :root[data-accent] .bg-amber-400, :root[data-accent] .bg-emerald-400, :root[data-accent] .bg-cyan-400, :root[data-accent] .bg-fuchsia-400 { background-color: var(--accent-unified) !important; }
+:root[data-accent] .border-sky-400, :root[data-accent] .border-violet-400, :root[data-accent] .border-rose-400, :root[data-accent] .border-amber-400, :root[data-accent] .border-emerald-400 { border-color: var(--accent-unified) !important; }
+/* Ostatnia warstwa akcentu — również dla zielonych klas, które wcześniej
+   miały wyższy priorytet i pozostawały zielone. */
+:root[data-accent] .text-lime-200, :root[data-accent] .text-lime-300, :root[data-accent] .text-lime-400, :root[data-accent] .text-lime-500 { color: var(--accent-unified) !important; }
+:root[data-accent] .bg-lime-300, :root[data-accent] .bg-lime-400, :root[data-accent] .bg-lime-500, :root[data-accent] .bg-lime-600 { background-color: var(--accent-unified) !important; }
+:root[data-accent] .border-lime-300, :root[data-accent] .border-lime-400, :root[data-accent] .border-lime-500, :root[data-accent] .border-lime-400\/20, :root[data-accent] .border-lime-400\/40 { border-color: color-mix(in srgb, var(--accent-unified) 55%, transparent) !important; }
+:root[data-accent] .ring-lime-400, :root[data-accent] .ring-lime-400\/40 { --tw-ring-color: color-mix(in srgb, var(--accent-unified) 55%, transparent) !important; }
+:root[data-accent] .from-lime-300, :root[data-accent] .from-lime-400, :root[data-accent] .from-lime-500, :root[data-accent] .from-lime-600 { --tw-gradient-from: var(--accent-unified) !important; }
+:root[data-accent] .to-lime-200, :root[data-accent] .to-lime-300 { --tw-gradient-to: var(--accent-unified-soft) !important; }
+
+/* Rozszerzona paleta akcentów, działająca tak samo jak podstawowe motywy. */
+:root[data-accent="teal"] { --accent-unified: #2dd4bf; --accent-unified-soft: #99f6e4; }
+:root[data-accent="indigo"] { --accent-unified: #818cf8; --accent-unified-soft: #c7d2fe; }
+:root[data-accent="gold"] { --accent-unified: #facc15; --accent-unified-soft: #fef08a; }
+:root[data-accent="teal"] .button-primary, :root[data-accent="indigo"] .button-primary, :root[data-accent="gold"] .button-primary { background-color: var(--accent-unified); color: #0f172a; }
+:root[data-accent="teal"] .button-primary:hover, :root[data-accent="indigo"] .button-primary:hover, :root[data-accent="gold"] .button-primary:hover { background-color: var(--accent-unified-soft); }
+:root[data-accent="teal"] .text-link, :root[data-accent="indigo"] .text-link, :root[data-accent="gold"] .text-link, :root[data-accent="teal"] .eyebrow, :root[data-accent="indigo"] .eyebrow, :root[data-accent="gold"] .eyebrow { color: var(--accent-unified); }
+:root[data-accent="teal"] .nav-link-active, :root[data-accent="indigo"] .nav-link-active, :root[data-accent="gold"] .nav-link-active { background-color: color-mix(in srgb, var(--accent-unified) 10%, transparent) !important; color: var(--accent-unified-soft) !important; }
+:root[data-accent="teal"] .stat-lime, :root[data-accent="indigo"] .stat-lime, :root[data-accent="gold"] .stat-lime { color: var(--accent-unified); background-color: color-mix(in srgb, var(--accent-unified) 10%, transparent); }
+:root[data-accent="teal"] .text-lime-200, :root[data-accent="indigo"] .text-lime-200, :root[data-accent="gold"] .text-lime-200 { color: var(--accent-unified-soft) !important; }
+
+/* Paski makro zachowują stałe znaczenie niezależnie od motywu: kcal, B, T, W. */
+.macro-bar-fill.bg-lime-400 { background-color: #a3e635 !important; }
+.macro-bar-fill.bg-sky-400 { background-color: #38bdf8 !important; }
+.macro-bar-fill.bg-amber-400 { background-color: #fbbf24 !important; }
+.macro-bar-fill.bg-rose-400 { background-color: #fb7185 !important; }
+
+/* Większa specyficzność niż globalne mapowanie motywu — znaczenie makro jest stałe. */
+:root[data-accent] .macro-bar-fill.bg-lime-400 { background-color: #a3e635 !important; }
+:root[data-accent] .macro-bar-fill.bg-sky-400 { background-color: #38bdf8 !important; }
+:root[data-accent] .macro-bar-fill.bg-amber-400 { background-color: #fbbf24 !important; }
+:root[data-accent] .macro-bar-fill.bg-rose-400 { background-color: #fb7185 !important; }
+
+[data-tour] { scroll-margin: 5.5rem 0 42vh; }
+
+.tour-spot {
+  box-shadow:
+    0 0 0 2px var(--accent, #a3e635),
+    0 0 0 10px color-mix(in srgb, var(--accent, #a3e635) 22%, transparent);
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px var(--accent, #a3e635),
+      0 0 0 8px color-mix(in srgb, var(--accent, #a3e635) 20%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--accent, #a3e635),
+      0 0 0 16px color-mix(in srgb, var(--accent, #a3e635) 6%, transparent);
+  }
 }

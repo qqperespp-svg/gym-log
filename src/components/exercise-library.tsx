@@ -65,13 +65,13 @@ export function ExerciseLibrary({ exercises }: { exercises: Item[] }) {
   }
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[360px_1fr]">
-      <form action={formAction} className="panel p-6 xl:sticky xl:top-6">
-        <div className="mb-6 flex items-center gap-3">
+    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+      <form action={formAction} className="panel min-w-0 p-4 sm:p-6 xl:sticky xl:top-6">
+        <div className="mb-5 flex min-w-0 items-center gap-3">
           <span className="icon-box">
             <Plus size={20} />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-extrabold text-white">Własne ćwiczenie</h2>
             <p className="text-sm text-slate-500">Dodaj ruch spoza katalogu</p>
           </div>
@@ -109,23 +109,23 @@ export function ExerciseLibrary({ exercises }: { exercises: Item[] }) {
         </div>
       </form>
 
-      <section>
+      <section className="min-w-0">
         <div className="mb-4">
           <h2 className="font-extrabold text-white">Katalog ćwiczeń</h2>
           <p className="text-sm text-slate-500">
             {optimistic.length} ruchów · katalog bazowy i Twoje własne
           </p>
         </div>
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-          <span className="input-shell flex-1">
-            <Search size={17} />
+        <div className="mb-5 flex min-w-0 flex-col gap-3 sm:flex-row">
+          <span className="input-shell min-w-0 flex-1">
+            <Search size={17} className="shrink-0" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Szukaj ćwiczenia…"
             />
           </span>
-          <select className="input sm:w-52" value={group} onChange={(event) => setGroup(event.target.value)}>
+          <select className="input min-w-0 sm:w-52" value={group} onChange={(event) => setGroup(event.target.value)}>
             {groups.map((item) => (
               <option key={item}>{item}</option>
             ))}
@@ -142,13 +142,13 @@ export function ExerciseLibrary({ exercises }: { exercises: Item[] }) {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {visible.map((item) => (
-              <article key={item.id} className="panel flex items-center gap-4 p-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[.04] text-lime-400">
-                  <BicepsFlexed size={20} />
+              <article key={item.id} className="panel flex min-w-0 items-center gap-3 p-3.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[.04] text-lime-400">
+                  <BicepsFlexed size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="truncate text-sm font-bold text-white">{item.name}</h3>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h3 className="min-w-0 truncate text-sm font-bold text-white">{item.name}</h3>
                     {item.isCustom === 1 && (
                       <span className="rounded bg-sky-400/10 px-1.5 py-0.5 text-[8px] font-black uppercase text-sky-300">
                         Własne

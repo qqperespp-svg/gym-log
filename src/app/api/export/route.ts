@@ -1,6 +1,7 @@
 import { db } from "@/db";
-import { bodyMeasurements, dietGoals, dietLogs, foodProducts, progressPhotos, waterLogs, workouts } from "@/db/schema";
+import { dietGoals, dietLogs, foodProducts, waterLogs, workouts } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
+import { listBodyMeasurements, listProgressPhotos } from "@/lib/body-guard";
 import { eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +11,12 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   const [measurements, meals, goals, products, water, photos, workoutsRows] = await Promise.all([
-    db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, user.id)),
+    listBodyMeasurements(user.id, "asc"),
     db.select().from(dietLogs).where(eq(dietLogs.userId, user.id)),
     db.select().from(dietGoals).where(eq(dietGoals.userId, user.id)),
     db.select().from(foodProducts).where(eq(foodProducts.userId, user.id)),
     db.select().from(waterLogs).where(eq(waterLogs.userId, user.id)),
-    db.select().from(progressPhotos).where(eq(progressPhotos.userId, user.id)),
+    listProgressPhotos(user.id, "asc"),
     db.select().from(workouts).where(eq(workouts.userId, user.id)),
   ]);
   const payload = {

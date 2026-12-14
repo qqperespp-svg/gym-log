@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { ArrowLeft, Bell, CheckCircle2, Download, Languages, Palette } from "lucide-react";
+import { Bell, CheckCircle2, Download, Languages, Palette } from "lucide-react";
 import { db } from "@/db";
 import { fitnessLogs, integrations, userSettings } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -9,6 +8,8 @@ import { disconnectGoogleFitAction } from "@/actions/integrations";
 import { Activity, Link2, Unlink } from "lucide-react";
 import { ImportForm } from "@/components/import-form";
 import { GoogleFitSyncForm } from "@/components/google-fit-sync-form";
+import { RestartTourButton } from "@/components/restart-tour-button";
+import { ThemeSettingsForm } from "@/components/theme-settings-form";
 
 export const dynamic = "force-dynamic";
 
@@ -39,13 +40,15 @@ export default async function SettingsPage({
   while (reminders.length < 4) reminders.push("");
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7" data-tour="settings">
       <header>
-        <Link href="/dashboard" className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-white">
-          <ArrowLeft size={16} /> {lang === "en" ? "Back to dashboard" : "Wróć do dashboardu"}
-        </Link>
-        <p className="eyebrow">Settings / Ustawienia</p>
         <h1 className="page-title">{lang === "en" ? "Settings" : "Ustawienia"}</h1>
+        <p className="mt-2 text-sm text-slate-500">
+          {lang === "en" ? "Language, theme, reminders, backup and integrations." : "Język, motyw, przypomnienia, kopia zapasowa i integracje."}
+        </p>
+        <div className="mt-4">
+          <RestartTourButton />
+        </div>
       </header>
 
       {params.saved === "1" && (
@@ -112,50 +115,20 @@ export default async function SettingsPage({
         </div>
       </section>
 
-      <section className="panel p-5 sm:p-7">
+      <section className="panel p-5 sm:p-7" data-tour="theme">
         <h2 className="mb-1 flex items-center gap-2 font-extrabold text-white">
           <Palette size={18} className="text-lime-400" /> {lang === "en" ? "Theme / Motyw" : "Motyw i kolor"}
         </h2>
         <p className="mb-4 text-sm text-slate-500">
-          Motyw zapisany tu jest stały dla każdego urządzenia. Przełącznik w menu bocznym działa
-          natychmiast (zapis na tym urządzeniu).
+          Zmiana widać od razu. Zapisz, żeby trzymać ten sam motyw na każdym urządzeniu.
         </p>
-        <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
-          <input type="hidden" name="lang" value={lang} />
-          <input type="hidden" name="waterGoal" value={waterGoal} />
-          {reminders.map((r, i) => (
-            <input key={i} type="hidden" name={`reminder${i + 1}`} value={r} />
-          ))}
-          <label className="field-label">
-            Motyw
-            <select className="input" name="theme" defaultValue={themeSetting}>
-              <option value="dark">Ciemny</option>
-              <option value="light">Jasny</option>
-            </select>
-          </label>
-          <label className="field-label">
-            Kolor motywu
-            <select className="input" name="accent" defaultValue={accentSetting}>
-              {(
-                [
-                  ["lime", "Limonkowy"],
-                  ["sky", "Błękitny"],
-                  ["violet", "Fioletowy"],
-                  ["rose", "Różowy"],
-                  ["amber", "Bursztynowy"],
-                  ["emerald", "Szmaragdowy"],
-                ] as const
-              ).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="sm:col-span-2">
-            <button type="submit" className="button-primary">Zapisz motyw</button>
-          </div>
-        </form>
+        <ThemeSettingsForm
+          lang={lang}
+          waterGoal={waterGoal}
+          reminders={reminders}
+          theme={themeSetting}
+          accent={accentSetting}
+        />
       </section>
 
       <section className="panel p-5 sm:p-7">
@@ -237,6 +210,22 @@ export default async function SettingsPage({
               kroki trafiły do Google Fit, a Gymrat zsynchronizuje się automatycznie po powrocie.
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="panel p-5 sm:p-7">
+        <h2 className="mb-4 flex items-center gap-2 font-extrabold text-white"><span className="text-lime-400">✦</span> Co potrafi aplikacja?</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            ["Treningi i planowanie", "Twórz plany, zapisuj serie, ciężary i ukończone sesje, aby kontrolować systematyczność."],
+            ["Progres ćwiczeń", "Porównuj objętość i maksymalne ciężary z kolejnych treningów na czytelnych wykresach."],
+            ["Micha i makro", "Kontroluj kalorie, białko, tłuszcze i węglowodany dziennie oraz tygodniowo."],
+            ["AI i skanowanie", "Oszacuj makro ze zdjęcia lub poproś AI o posiłek dopasowany do pozostałych celów."],
+            ["Sen, kroki i woda", "Śledź regenerację, aktywność i nawodnienie, żeby widzieć pełny obraz dnia."],
+            ["Google Fit", "Synchronizuj kroki, sen i wagę z urządzeń oraz aplikacji połączonych z Google Fit."],
+            ["Pomiary i zdjęcia", "Obserwuj zmiany sylwetki, zapisuj dziesiętne pomiary i porównuj zdjęcia progresu."],
+            ["Offline i bezpieczeństwo", "Korzystaj z kolejki offline, eksportu danych, motywów, responsywnego widoku i szybkich akcji."],
+          ].map(([title, description]) => <article key={title} className="rounded-xl border border-white/[.06] bg-black/15 p-4"><h3 className="text-sm font-extrabold text-white">{title}</h3><p className="mt-1 text-xs leading-5 text-slate-400">{description}</p></article>)}
         </div>
       </section>
     </div>

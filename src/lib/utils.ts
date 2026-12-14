@@ -32,8 +32,13 @@ export function volumeOfSets(sets: WorkoutSet[]): number {
   return sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
 }
 
+/** Postgres integer flags (0/1) sometimes arrive as number, string or boolean. */
+export function isFlagOn(value: unknown): boolean {
+  return value === true || value === 1 || value === "1";
+}
+
 export function completedSets(sets: WorkoutSet[]): number {
-  return sets.filter((s) => s.completed === 1).length;
+  return sets.filter((s) => isFlagOn(s.completed)).length;
 }
 
 export function startOfWeek(date: Date): Date {

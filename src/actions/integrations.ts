@@ -66,6 +66,43 @@ function pointVal(p: StepPoint) {
   return Number(p.value?.[0]?.intVal ?? p.value?.[0]?.fpVal ?? 0);
 }
 
+function pointMillis(p: StepPoint): number | null {
+  const raw = p.endTimeNanos ?? p.startTimeNanos;
+  if (!raw) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (n > 1e16) return n / 1e6;
+  if (n > 1e11) return n;
+  if (n > 1e8) return n * 1000;
+  return null;
+}
+
+function toNanos(ms: number): string {
+  return (BigInt(Math.floor(ms)) * BigInt(1_000_000)).toString();
+}
+
+async function fetchDatasetPoints(
+  access: string,
+  sourceId: string,
+  start: number,
+  end: number,
+): Promise<StepPoint[]> {
+  const base = `https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(sourceId)}/datasets/${toNanos(start)}-${toNanos(end)}`;
+  const points: StepPoint[] = [];
+  let pageToken: string | undefined;
+  for (let i = 0; i < 40; i++) {
+    const params = new URLSearchParams({ limit: "1000" });
+    if (pageToken) params.set("pageToken", pageToken);
+    const res = await fetch(`${base}?${params}`, { headers: { Authorization: `Bearer ${access}` } });
+    if (!res.ok) break;
+    const data = (await res.json()) as { point?: StepPoint[]; nextPageToken?: string };
+    points.push(...(data.point ?? []));
+    pageToken = data.nextPageToken || undefined;
+    if (!pageToken) break;
+  }
+  return points;
+}
+
 function mergeMax(a: Map<string, number>, b: Map<string, number>) {
   const out = new Map(a);
   for (const [k, v] of b) out.set(k, Math.max(out.get(k) ?? 0, v));
@@ -73,13 +110,14 @@ function mergeMax(a: Map<string, number>, b: Map<string, number>) {
 }
 
 async function listStepSources(access: string): Promise<GfitSource[]> {
-  const types = ["com.google.step_count.delta", "com.google.step_count.cumulative"];
+  const urls = [
+    "https://www.googleapis.com/fitness/v1/users/me/dataSources",
+    "https://www.googleapis.com/fitness/v1/users/me/dataSources?dataTypeName=com.google.step_count.delta",
+    "https://www.googleapis.com/fitness/v1/users/me/dataSources?dataTypeName=com.google.step_count.cumulative",
+  ];
   const rows = await Promise.all(
-    types.map(async (dataTypeName) => {
-      const res = await fetch(
-        `https://www.googleapis.com/fitness/v1/users/me/dataSources?dataTypeName=${encodeURIComponent(dataTypeName)}`,
-        { headers: { Authorization: `Bearer ${access}` } },
-      );
+    urls.map(async (url) => {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
       if (!res.ok) return [] as GfitSource[];
       const data = (await res.json()) as { dataSource?: GfitSource[] };
       return data.dataSource ?? [];
@@ -87,7 +125,10 @@ async function listStepSources(access: string): Promise<GfitSource[]> {
   );
   const byId = new Map<string, GfitSource>();
   for (const ds of rows.flat()) {
-    if (ds.dataStreamId) byId.set(ds.dataStreamId, ds);
+    if (!ds.dataStreamId) continue;
+    const hay = `${ds.dataStreamId} ${ds.dataStreamName ?? ""}`.toLowerCase();
+    if (!/step_count|step count|steps/.test(hay)) continue;
+    byId.set(ds.dataStreamId, ds);
   }
   return [...byId.values()];
 }
@@ -117,24 +158,11 @@ async function rawStepsByDay(
   tzOffsetMin: number,
 ): Promise<Map<string, number>> {
   const map = new Map<string, number>();
-  const startNs = (BigInt(Math.floor(start)) * BigInt(1_000_000)).toString();
-  const endNs = (BigInt(Math.floor(end)) * BigInt(1_000_000)).toString();
-  const base = `https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(sourceId)}/datasets/${startNs}-${endNs}`;
-  const points: StepPoint[] = [];
-  let pageToken: string | undefined;
-  for (let i = 0; i < 20; i++) {
-    const url = pageToken ? `${base}?pageToken=${encodeURIComponent(pageToken)}` : base;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
-    if (!res.ok) break;
-    const data = (await res.json()) as { point?: StepPoint[]; nextPageToken?: string };
-    points.push(...(data.point ?? []));
-    pageToken = data.nextPageToken || undefined;
-    if (!pageToken) break;
-  }
+  const points = await fetchDatasetPoints(access, sourceId, start, end);
   const grouped = new Map<string, Array<{ t: number; n: number }>>();
   for (const p of points) {
-    const t = Number(p.endTimeNanos ?? p.startTimeNanos) / 1e6;
-    if (!Number.isFinite(t)) continue;
+    const t = pointMillis(p);
+    if (t == null) continue;
     const n = pointVal(p);
     if (n <= 0) continue;
     const ymd = ymdFromMillis(t, tzOffsetMin);
@@ -145,9 +173,18 @@ async function rawStepsByDay(
   const cumulative = sourceId.includes("cumulative");
   for (const [ymd, row] of grouped) {
     row.sort((a, b) => a.t - b.t);
-    const sum = row.reduce((s, p) => s + p.n, 0);
-    const last = row[row.length - 1]?.n ?? 0;
-    const max = row.reduce((m, p) => Math.max(m, p.n), 0);
+    const seen = new Set<string>();
+    let sum = 0;
+    let last = 0;
+    let max = 0;
+    for (const p of row) {
+      const k = `${p.t}:${p.n}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      sum += p.n;
+      last = p.n;
+      if (p.n > max) max = p.n;
+    }
     map.set(ymd, Math.round(cumulative ? Math.max(last, max) : sum));
   }
   return map;
@@ -401,12 +438,9 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
   }
 
   const now = Date.now();
-  // Lokalna północ dzisiaj (w strefie użytkownika) — buckety od niej po 24 h = lokalne dni.
-  const localMidnightToday = new Date();
-  localMidnightToday.setHours(0, 0, 0, 0);
-  // Okno 31 dni: pokrywa 7 dni widocznych na dashboardzie + czyści starsze duplikaty
-  // (wiersze zapisane wcześniej z błędną konwencją dat UTC).
-  const start = localMidnightToday.getTime() - tzOffsetMin * 60000 - 30 * 86400000;
+  const todayKey = ymdFromMillis(now, tzOffsetMin);
+  const localMidnightToday = noonFromYmd(todayKey, tzOffsetMin).getTime() - 12 * 3600000;
+  const start = localMidnightToday - 30 * 86400000;
   const end = now;
   const aggregate = async (dataTypeName: string, dataSourceId: string) => {
     const res = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
@@ -468,8 +502,7 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
       );
     const lockedKeys = new Set(lockedRows.map((row) => ymdFromMillis(row.date.getTime(), tzOffsetMin)));
 
-    const todayKey = ymdFromMillis(Date.now(), tzOffsetMin);
-    const weekAgo = ymdFromMillis(Date.now() - 6 * 86400000, tzOffsetMin);
+    const weekAgo = ymdFromMillis(localMidnightToday - 6 * 86400000, tzOffsetMin);
     let totalSteps = 0;
     let weekSteps = 0;
     const sourceKind = useXiaomiMax || (picked && isXiaomiSource(picked)) ? "xiaomi" : "google_fit";

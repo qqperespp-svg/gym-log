@@ -32,6 +32,7 @@ function sourceHaystack(ds: GfitSource) {
 function scoreStepSource(ds: GfitSource): number {
   const s = sourceHaystack(ds);
   if (/xiaomi|mi fitness|mifitness|huami|zepp|amazfit|mi band|redmi watch/.test(s)) return 100;
+  if (/health_connect|health_platform|restore_health_connect|healthdata/.test(s)) return 95;
   if (s.includes("estimated_steps")) return 5;
   if (s.includes("merge_step_deltas")) return 25;
   if (/samsung|garmin|fitbit|huawei|polar|coros|suunto/.test(s)) return 80;
@@ -40,7 +41,26 @@ function scoreStepSource(ds: GfitSource): number {
 }
 
 function isXiaomiSource(ds: GfitSource) {
-  return scoreStepSource(ds) >= 100;
+  return /xiaomi|mi fitness|mifitness|huami|zepp|amazfit|mi band|redmi/.test(sourceHaystack(ds));
+}
+
+function isFitMergeSource(ds: GfitSource) {
+  const s = sourceHaystack(ds);
+  return s.includes("estimated_steps") || s.includes("merge_step_deltas");
+}
+
+function isPhoneSource(ds: GfitSource) {
+  const s = sourceHaystack(ds);
+  return /samsung|huawei|honor|oneplus|pixel|EML-|SM-A|SM-G|SM-S|SM-N/.test(s);
+}
+
+function isWatchLikeSource(ds: GfitSource) {
+  if (isFitMergeSource(ds) || isPhoneSource(ds)) return false;
+  const s = sourceHaystack(ds);
+  return (
+    isXiaomiSource(ds) ||
+    /health_connect|health connect|health_platform|restore_health_connect|healthdata/.test(s)
+  );
 }
 
 const XIAOMI_MAX_ID = "gymrat:xiaomi-max";
@@ -139,6 +159,7 @@ function labelStepSource(ds: GfitSource, today?: number): string {
   const raw = ds.type === "raw" || ds.dataStreamId.startsWith("raw:");
   let head = ds.application?.name || ds.application?.packageName || "Google Fit";
   if (/xiaomi|mi fitness|mifitness|huami|zepp|amazfit|mi band|redmi/.test(s)) head = "Mi Fitness";
+  else if (/health_connect|health_platform|restore_health_connect|healthdata/.test(s)) head = "Health Connect";
   if (ds.dataStreamId.includes("estimated_steps")) head = "Google Fit · estymata";
   if (ds.dataStreamId.includes("merge_step_deltas")) head = "Google Fit · scalone";
   const bits = [head, raw ? "surowe" : "pochodne"];
@@ -241,17 +262,60 @@ async function stepsMapForSource(
   return mergeMax(raw, agg);
 }
 
-async function xiaomiMaxByDay(
+function maxMap(maps: Map<string, number>[]): Map<string, number> {
+  return maps.reduce((acc, m) => mergeMax(acc, m), new Map<string, number>());
+}
+
+function pickDaySteps(watch: number, phone: number, merge: number, estimated: number) {
+  const w = Math.max(0, watch);
+  const p = Math.max(0, phone);
+  const m = Math.max(0, merge);
+  const e = Math.max(0, estimated);
+  if (p > 0 && m > p) return Math.max(w, m - p);
+  if (e > 0 && m > 0 && Math.abs(e - m) < Math.max(m, e) * 0.05 && m > w * 1.2) return w;
+  return Math.max(w, m);
+}
+
+async function preferredStepsByDay(
   access: string,
   sources: GfitSource[],
   start: number,
   end: number,
   tzOffsetMin: number,
 ): Promise<Map<string, number>> {
-  const xiaomi = sources.filter(isXiaomiSource);
-  if (!xiaomi.length) return new Map();
-  const maps = await Promise.all(xiaomi.map((ds) => stepsMapForSource(access, ds.dataStreamId, start, end, tzOffsetMin)));
-  return maps.reduce((acc, m) => mergeMax(acc, m), new Map<string, number>());
+  const watch = sources.filter(isWatchLikeSource);
+  const phones = sources.filter(isPhoneSource);
+  const merge = sources.find((s) => s.dataStreamId.includes("merge_step_deltas"));
+  const estimated = sources.find((s) => s.dataStreamId.includes("estimated_steps"));
+  const needed = [
+    ...watch,
+    ...phones,
+    ...(merge ? [merge] : []),
+    ...(estimated ? [estimated] : []),
+  ];
+  const unique = [...new Map(needed.map((s) => [s.dataStreamId, s])).values()];
+  if (!unique.length) return new Map();
+  const maps = await Promise.all(
+    unique.map(async (ds) => ({
+      id: ds.dataStreamId,
+      watch: isWatchLikeSource(ds),
+      phone: isPhoneSource(ds),
+      merge: ds.dataStreamId.includes("merge_step_deltas"),
+      estimated: ds.dataStreamId.includes("estimated_steps"),
+      map: await stepsMapForSource(access, ds.dataStreamId, start, end, tzOffsetMin),
+    })),
+  );
+  const watchMap = maxMap(maps.filter((x) => x.watch).map((x) => x.map));
+  const phoneMap = maxMap(maps.filter((x) => x.phone).map((x) => x.map));
+  const mergeMap = maps.find((x) => x.merge)?.map ?? new Map<string, number>();
+  const estMap = maps.find((x) => x.estimated)?.map ?? new Map<string, number>();
+  const days = new Set([...watchMap.keys(), ...phoneMap.keys(), ...mergeMap.keys(), ...estMap.keys()]);
+  const out = new Map<string, number>();
+  for (const ymd of days) {
+    const n = pickDaySteps(watchMap.get(ymd) ?? 0, phoneMap.get(ymd) ?? 0, mergeMap.get(ymd) ?? 0, estMap.get(ymd) ?? 0);
+    if (n > 0) out.set(ymd, n);
+  }
+  return out;
 }
 
 async function refreshGoogleToken(refreshToken: string): Promise<string> {
@@ -464,27 +528,26 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
     const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
     const sources = await listStepSources(access);
     const preferred = settings?.stepsSourceId ?? null;
-    const useXiaomiMax =
-      !preferred || preferred === XIAOMI_MAX_ID || (sources.some(isXiaomiSource) && sources.some((s) => s.dataStreamId === preferred && isXiaomiSource(s)));
     const picked = preferred ? sources.find((s) => s.dataStreamId === preferred) ?? null : null;
-    if (sources.some(isXiaomiSource) && (!preferred || preferred === XIAOMI_MAX_ID || (picked && isXiaomiSource(picked)))) {
-      if (preferred !== XIAOMI_MAX_ID) {
-        await db
-          .insert(userSettings)
-          .values({ userId, stepsSourceId: XIAOMI_MAX_ID })
-          .onConflictDoUpdate({
-            target: userSettings.userId,
-            set: { stepsSourceId: XIAOMI_MAX_ID, updatedAt: new Date() },
-          });
-      }
+    const useSmartMax =
+      !preferred ||
+      preferred === XIAOMI_MAX_ID ||
+      (picked != null && isWatchLikeSource(picked));
+    if (useSmartMax && preferred !== XIAOMI_MAX_ID) {
+      await db
+        .insert(userSettings)
+        .values({ userId, stepsSourceId: XIAOMI_MAX_ID })
+        .onConflictDoUpdate({
+          target: userSettings.userId,
+          set: { stepsSourceId: XIAOMI_MAX_ID, updatedAt: new Date() },
+        });
     }
 
-    const byDay =
-      useXiaomiMax && sources.some(isXiaomiSource)
-        ? await xiaomiMaxByDay(access, sources, start, end, tzOffsetMin)
-        : picked
-          ? await stepsMapForSource(access, picked.dataStreamId, start, end, tzOffsetMin)
-          : await aggregateStepsByDay(access, null, start, end, tzOffsetMin);
+    const byDay = useSmartMax
+      ? await preferredStepsByDay(access, sources, start, end, tzOffsetMin)
+      : picked
+        ? await stepsMapForSource(access, picked.dataStreamId, start, end, tzOffsetMin)
+        : await aggregateStepsByDay(access, null, start, end, tzOffsetMin);
 
     const hasSteps = [...byDay.values()].some((n) => n > 0);
     const windowStart = start - 24 * 3600000;
@@ -505,8 +568,8 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
     const weekAgo = ymdFromMillis(localMidnightToday - 6 * 86400000, tzOffsetMin);
     let totalSteps = 0;
     let weekSteps = 0;
-    const sourceKind = useXiaomiMax || (picked && isXiaomiSource(picked)) ? "xiaomi" : "google_fit";
-    const storedSourceId = useXiaomiMax ? XIAOMI_MAX_ID : (picked?.dataStreamId ?? null);
+    const sourceKind = useSmartMax || (picked && isWatchLikeSource(picked)) ? "xiaomi" : "google_fit";
+    const storedSourceId = useSmartMax ? XIAOMI_MAX_ID : (picked?.dataStreamId ?? null);
     if (hasSteps) {
       await db
         .delete(fitnessLogs)
@@ -540,8 +603,8 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
           });
       }
     }
-    const sourceLabel = useXiaomiMax
-      ? "Mi Fitness · pełny odczyt z zegarka"
+    const sourceLabel = useSmartMax
+      ? "Mi Fitness / Health Connect"
       : picked
         ? labelStepSource(picked, byDay.get(todayKey))
         : "Google Fit";
@@ -676,28 +739,34 @@ export async function listGoogleFitStepSourcesAction(tzOffsetMin = 0): Promise<{
         label: labelStepSource(s),
         score: scoreStepSource(s),
         today,
-        xiaomi: isXiaomiSource(s),
+        watch: isWatchLikeSource(s),
+        phone: isPhoneSource(s),
+        merge: s.dataStreamId.includes("merge_step_deltas"),
+        estimated: s.dataStreamId.includes("estimated_steps"),
       };
     }),
   );
-  const xiaomiToday = withToday.filter((s) => s.xiaomi).reduce((m, s) => Math.max(m, s.today), 0);
-  const options: StepSourceOption[] = [];
-  if (withToday.some((s) => s.xiaomi)) {
-    options.push({
+  const watchToday = withToday.filter((s) => s.watch).reduce((m, s) => Math.max(m, s.today), 0);
+  const phoneToday = withToday.filter((s) => s.phone).reduce((m, s) => Math.max(m, s.today), 0);
+  const mergeToday = withToday.find((s) => s.merge)?.today ?? 0;
+  const estimatedToday = withToday.find((s) => s.estimated)?.today ?? 0;
+  const smartToday = pickDaySteps(watchToday, phoneToday, mergeToday, estimatedToday);
+  const options: StepSourceOption[] = [
+    {
       id: XIAOMI_MAX_ID,
-      label: "Mi Fitness · pełny odczyt z zegarka",
+      label: "Mi Fitness / Health Connect",
       score: 110,
-      today: xiaomiToday,
-    });
-  }
+      today: smartToday,
+    },
+  ];
   const rest = withToday
     .map(({ id, label, score, today }) => ({ id, label, score, today }))
     .sort((a, b) => b.today - a.today || b.score - a.score);
   options.push(...rest);
   const saved = settings?.stepsSourceId ?? null;
   const selected =
-    !saved || saved === XIAOMI_MAX_ID || withToday.some((s) => s.id === saved && s.xiaomi)
-      ? (options.find((o) => o.id === XIAOMI_MAX_ID)?.id ?? saved ?? options[0]?.id ?? null)
+    !saved || saved === XIAOMI_MAX_ID || withToday.some((s) => s.id === saved && s.watch)
+      ? XIAOMI_MAX_ID
       : saved;
   return { sources: options, selected };
 }

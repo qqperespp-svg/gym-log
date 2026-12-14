@@ -26,7 +26,7 @@ import type { FitnessLog } from "@/db/schema";
 
 const DAY_MS = 86400000;
 const STEP_GOAL = 10000;
-const SYNC_KEY = "gymrat:steps-last-sync";
+const SYNC_KEY = "gymrat:steps-last-sync-v2";
 const AUTO_SYNC_MIN = 15;
 
 function startOfDay(d: Date): Date {

@@ -3,8 +3,8 @@
  * - Strony (nawigacja): network-first z fallbackiem do cache — działa offline.
  * - Dane (API): network-only (zapis offline obsługuje IndexedDB + /api/sync).
  */
-const CACHE_STATIC = "gymrat-static-v10";
-const CACHE_PAGES = "gymrat-pages-v10";
+const CACHE_STATIC = "gymrat-static-v11";
+const CACHE_PAGES = "gymrat-pages-v11";
 
 const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 

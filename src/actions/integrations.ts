@@ -107,6 +107,19 @@ async function fetchDatasetPoints(
   start: number,
   end: number,
 ): Promise<StepPoint[]> {
+  const CHUNK = 2 * 86400000;
+  if (end - start > CHUNK + 120000) {
+    const ranges: Array<[number, number]> = [];
+    for (let t = start; t < end; t += CHUNK) ranges.push([t, Math.min(t + CHUNK, end)]);
+    const points: StepPoint[] = [];
+    for (let i = 0; i < ranges.length; i += 4) {
+      const batch = await Promise.all(
+        ranges.slice(i, i + 4).map(([a, b]) => fetchDatasetPoints(access, sourceId, a, b)),
+      );
+      for (const part of batch) points.push(...part);
+    }
+    return points;
+  }
   const base = `https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(sourceId)}/datasets/${toNanos(start)}-${toNanos(end)}`;
   const points: StepPoint[] = [];
   let pageToken: string | undefined;
@@ -266,14 +279,12 @@ function maxMap(maps: Map<string, number>[]): Map<string, number> {
   return maps.reduce((acc, m) => mergeMax(acc, m), new Map<string, number>());
 }
 
-function pickDaySteps(watch: number, phone: number, merge: number, estimated: number) {
+function pickDaySteps(watch: number, phone: number, merge: number, _estimated = 0) {
   const w = Math.max(0, watch);
   const p = Math.max(0, phone);
   const m = Math.max(0, merge);
-  const e = Math.max(0, estimated);
-  if (p > 0 && m > p) return Math.max(w, m - p);
-  if (e > 0 && m > 0 && Math.abs(e - m) < Math.max(m, e) * 0.05 && m > w * 1.2) return w;
-  return Math.max(w, m);
+  const fused = p > 0 && m > p ? m - p : m;
+  return Math.max(w, fused);
 }
 
 async function preferredStepsByDay(
@@ -504,7 +515,7 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
   const now = Date.now();
   const todayKey = ymdFromMillis(now, tzOffsetMin);
   const localMidnightToday = noonFromYmd(todayKey, tzOffsetMin).getTime() - 12 * 3600000;
-  const start = localMidnightToday - 30 * 86400000;
+  const start = localMidnightToday - 59 * 86400000;
   const end = now;
   const aggregate = async (dataTypeName: string, dataSourceId: string) => {
     const res = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
@@ -661,7 +672,7 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
     revalidatePath("/dashboard");
     return {
       summary: hasSteps
-        ? `Zapisano: ${summarySteps.toLocaleString("pl-PL")} kroków (7 dni, źródło: ${sourceLabel}).${sleepNote}${weightKg ? ` Waga: ${weightKg.toFixed(1)} kg.` : ""}`
+        ? `Zapisano historię: ${[...byDay.keys()].length} dni, ${summarySteps.toLocaleString("pl-PL")} kroków z 7 dni (${sourceLabel}).${sleepNote}${weightKg ? ` Waga: ${weightKg.toFixed(1)} kg.` : ""}`
         : `Nie nadpisano kroków (Fit nic nie zwrócił z ${sourceLabel}).${sleepNote}${weightKg ? ` Waga: ${weightKg.toFixed(1)} kg.` : ""}`,
     };
   } catch (e) {

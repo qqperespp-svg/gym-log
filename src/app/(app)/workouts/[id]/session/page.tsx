@@ -7,6 +7,7 @@ import {
   removeSessionSetAction,
   addSessionExerciseAction,
   replaceSessionExerciseAction,
+  reorderSessionExercisesAction,
   autosaveSessionAction,
   saveWorkoutSessionAction,
 } from "@/actions/workouts";
@@ -133,6 +134,7 @@ export default async function WorkoutSessionPage({
         removeSet={removeSessionSetAction.bind(null, id)}
         addExercise={addSessionExerciseAction.bind(null, id)}
         replaceExercise={replaceSessionExerciseAction.bind(null, id)}
+        reorderExercises={reorderSessionExercisesAction.bind(null, id)}
         workoutId={id}
         initial={items}
         initialWorkoutNotes={workout.notes ?? ""}

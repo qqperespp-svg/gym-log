@@ -348,6 +348,7 @@ export const userSettings = pgTable(
     waterGoal: doublePrecision("water_goal").notNull().default(2.5), // litry dziennie
     reminders: text("reminders"), // JSON: [{type:'water'|'meal', time:'12:00'}]
     analysisGoal: text("analysis_goal"), // cel, pod który EjAj prowadzi analizę
+    stepsSourceId: text("steps_source_id"), // Google Fit dataStreamId — np. Xiaomi/Mi Fitness
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
 );
@@ -405,6 +406,9 @@ export const fitnessLogs = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     date: timestamp("date").notNull(),
     steps: integer("steps").notNull().default(0),
+    source: varchar("source", { length: 32 }).notNull().default("google_fit"),
+    dataSourceId: text("data_source_id"),
+    locked: integer("locked").notNull().default(0), // 1 = ręczny wpis, sync nie nadpisuje
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [

@@ -1,11 +1,89 @@
 "use server";
 
 import { db } from "@/db";
-import { bodyMeasurements, fitnessLogs, integrations, sleepLogs } from "@/db/schema";
+import { bodyMeasurements, fitnessLogs, integrations, sleepLogs, userSettings } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { and, eq, gte, isNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+
+type GfitSource = {
+  dataStreamId: string;
+  dataStreamName?: string;
+  type?: string;
+  application?: { packageName?: string; name?: string };
+  device?: { manufacturer?: string; model?: string };
+};
+
+function sourceHaystack(ds: GfitSource) {
+  return [
+    ds.dataStreamId,
+    ds.dataStreamName,
+    ds.application?.name,
+    ds.application?.packageName,
+    ds.device?.manufacturer,
+    ds.device?.model,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function scoreStepSource(ds: GfitSource): number {
+  const s = sourceHaystack(ds);
+  if (/xiaomi|mi fitness|mifitness|huami|zepp|amazfit|mi band|redmi watch/.test(s)) return 100;
+  if (s.includes("estimated_steps")) return 5;
+  if (s.includes("merge_step_deltas")) return 25;
+  if (/samsung|garmin|fitbit|huawei|polar|coros|suunto/.test(s)) return 80;
+  if (ds.type === "raw" || ds.dataStreamId.startsWith("raw:")) return 45;
+  return 15;
+}
+
+function labelStepSource(ds: GfitSource): string {
+  const s = sourceHaystack(ds);
+  const device = [ds.device?.manufacturer, ds.device?.model].filter(Boolean).join(" ");
+  if (/xiaomi|mi fitness|mifitness|huami|zepp|amazfit|mi band/.test(s)) {
+    return device ? `Mi Fitness (${device})` : "Mi Fitness / Xiaomi";
+  }
+  if (ds.dataStreamId.includes("estimated_steps")) return "Google Fit — estymata (często zawyża)";
+  if (ds.dataStreamId.includes("merge_step_deltas")) return "Google Fit — scalone surowe";
+  const app = ds.application?.name || ds.application?.packageName || ds.dataStreamName || "Źródło";
+  return device ? `${app} · ${device}` : app;
+}
+
+function isXiaomiSource(ds: GfitSource) {
+  return scoreStepSource(ds) >= 100;
+}
+
+function ymdFromMillis(ms: number, tzOffsetMin: number): string {
+  const local = new Date(ms + tzOffsetMin * 60000);
+  return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, "0")}-${String(local.getUTCDate()).padStart(2, "0")}`;
+}
+
+function noonFromYmd(ymd: string, tzOffsetMin: number): Date {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const utcMidnight = Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+  return new Date(utcMidnight - tzOffsetMin * 60000 + 12 * 3600000);
+}
+
+async function listStepSources(access: string): Promise<GfitSource[]> {
+  const res = await fetch(
+    "https://www.googleapis.com/fitness/v1/users/me/dataSources?dataTypeName=com.google.step_count.delta",
+    { headers: { Authorization: `Bearer ${access}` } },
+  );
+  if (!res.ok) return [];
+  const data = (await res.json()) as { dataSource?: GfitSource[] };
+  return (data.dataSource ?? []).filter((s) => Boolean(s.dataStreamId));
+}
+
+function pickStepSource(sources: GfitSource[], preferred?: string | null): GfitSource | null {
+  if (preferred) {
+    const hit = sources.find((s) => s.dataStreamId === preferred);
+    if (hit) return hit;
+  }
+  const ranked = [...sources].sort((a, b) => scoreStepSource(b) - scoreStepSource(a));
+  return ranked[0] ?? null;
+}
 
 async function refreshGoogleToken(refreshToken: string): Promise<string> {
   const clientId = process.env.GOOGLE_FIT_CLIENT_ID;
@@ -214,71 +292,117 @@ async function performGoogleFitSync(userId: number, tzOffsetMin = 0): Promise<{ 
   };
 
   try {
-    // ============ KROKI: DOKŁADNIE to, co pokazuje Google Fit ============
-    // Bez estymacji i bez łączenia źródeł (opaska/telefon). Używamy tej samej
-    // liczby, którą wyświetla aplikacja Google Fit: `estimated_steps` (pojedyncza
-    // najlepsza estymata Google). Zapas: `merge_step_deltas` tylko gdy estymata
-    // to 0 (brak danych dla danego dnia).
-    const stepsRes = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
+    // Kroki: bierz JEDNO źródło. Google Fit (estimated_steps) scala zegarek z
+    // telefonem i zawyża wynik względem Mi Fitness. Preferujemy surowy strumień
+    // Xiaomi, potem wybór użytkownika, nigdy estymaty Google — chyba że sam ją wskaże.
+    const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
+    const sources = await listStepSources(access);
+    let picked = pickStepSource(sources, settings?.stepsSourceId);
+    if (!settings?.stepsSourceId && picked && isXiaomiSource(picked)) {
+      await db
+        .insert(userSettings)
+        .values({ userId, stepsSourceId: picked.dataStreamId })
+        .onConflictDoUpdate({
+          target: userSettings.userId,
+          set: { stepsSourceId: picked.dataStreamId, updatedAt: new Date() },
+        });
+    }
+
+    const aggregateBy = picked
+      ? [{ dataTypeName: "com.google.step_count.delta", dataSourceId: picked.dataStreamId }]
+      : [{ dataTypeName: "com.google.step_count.delta" }];
+    let stepsRes = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
       method: "POST",
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        // Bez wymuszania konkretnego dataSourceId Google Fit sam wybiera
-        // deduplikowany strumień kroków, tak jak aplikacja Google Fit.
-        aggregateBy: [{ dataTypeName: "com.google.step_count.delta" }],
+        aggregateBy,
         bucketByTime: { durationMillis: 86400000 },
         startTimeMillis: start,
         endTimeMillis: end,
       }),
     });
+    if (!stepsRes.ok && picked) {
+      picked = sources.find((s) => s.dataStreamId.includes("merge_step_deltas")) ?? null;
+      stepsRes = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aggregateBy: picked
+            ? [{ dataTypeName: "com.google.step_count.delta", dataSourceId: picked.dataStreamId }]
+            : [{ dataTypeName: "com.google.step_count.delta" }],
+          bucketByTime: { durationMillis: 86400000 },
+          startTimeMillis: start,
+          endTimeMillis: end,
+        }),
+      });
+    }
     if (!stepsRes.ok) throw new Error("Google Fit odmówił dostępu (" + stepsRes.status + ").");
-    const stepsData = (await stepsRes.json()) as { bucket?: Array<{ startTimeMillis?: string; dataset?: Array<{ point?: Array<{ value?: Array<{ intVal?: number; fpVal?: number }> }> }> }> };
+    const stepsData = (await stepsRes.json()) as {
+      bucket?: Array<{ startTimeMillis?: string; dataset?: Array<{ point?: Array<{ value?: Array<{ intVal?: number; fpVal?: number }> }> }> }>;
+    };
 
     const sumPoints = (ds?: { point?: Array<{ value?: Array<{ intVal?: number; fpVal?: number }> }> }) =>
       (ds?.point ?? []).reduce((s, p) => s + (p.value?.[0]?.intVal ?? p.value?.[0]?.fpVal ?? 0), 0);
-    const dsAt = (dss: NonNullable<typeof stepsData.bucket>[number]["dataset"]) =>
+    const dsAt = (dss?: Array<{ point?: Array<{ value?: Array<{ intVal?: number; fpVal?: number }> }> }>) =>
       (dss ?? []).reduce((total, dataset) => total + sumPoints(dataset), 0);
 
-    // Ważne: usuń stare wiersze w oknie synchronizacji, zanim zapiszemy nowe.
-    // Wcześniej te same dni bywały zapisywane pod dwoma różnymi timestampami
-    // (sync z Ustawień: południe UTC, sync z dashboardu: lokalne południe),
-    // przez co kafelek sumował oba wiersze i pokazywał ~2x więcej kroków.
     const windowStart = start - 24 * 3600000;
     const windowEnd = end + 24 * 3600000;
+    const lockedRows = await db
+      .select({ date: fitnessLogs.date })
+      .from(fitnessLogs)
+      .where(
+        and(
+          eq(fitnessLogs.userId, userId),
+          eq(fitnessLogs.locked, 1),
+          gte(fitnessLogs.date, new Date(windowStart)),
+          lte(fitnessLogs.date, new Date(windowEnd)),
+        ),
+      );
+    const lockedKeys = new Set(lockedRows.map((row) => ymdFromMillis(row.date.getTime(), tzOffsetMin)));
+
     await db
       .delete(fitnessLogs)
       .where(
         and(
           eq(fitnessLogs.userId, userId),
+          eq(fitnessLogs.locked, 0),
           gte(fitnessLogs.date, new Date(windowStart)),
           lte(fitnessLogs.date, new Date(windowEnd)),
         ),
       );
 
-    // Próg „ostatnie 7 dni” — do podsumowania w komunikacie.
     const weekStart = localMidnightToday.getTime() - tzOffsetMin * 60000 - 6 * 86400000;
     const buckets = stepsData.bucket ?? [];
     let totalSteps = 0;
     let weekSteps = 0;
     let daysWithSteps = 0;
-    for (let bi = 0; bi < buckets.length; bi++) {
-      const bucket = buckets[bi];
-      const dss = bucket.dataset ?? [];
-      const steps = dsAt(dss);
-
+    const sourceKind = picked && isXiaomiSource(picked) ? "xiaomi" : "google_fit";
+    for (const bucket of buckets) {
+      const steps = Math.round(dsAt(bucket.dataset ?? []));
+      const bStart = Number(bucket.startTimeMillis);
+      const ymd = ymdFromMillis(bStart, tzOffsetMin);
+      if (lockedKeys.has(ymd)) continue;
       if (steps > 0) daysWithSteps++;
       totalSteps += steps;
-      const bStart = Number(bucket.startTimeMillis);
       if (bStart >= weekStart) weekSteps += steps;
-
-      // bucket.startTimeMillis = początek lokalnego dnia; data = lokalne południe (start + 12 h).
       const date = new Date(bStart + 12 * 3600000);
       await db
         .insert(fitnessLogs)
-        .values({ userId, date, steps: Math.round(steps) })
-        .onConflictDoUpdate({ target: [fitnessLogs.userId, fitnessLogs.date], set: { steps: Math.round(steps) } });
+        .values({
+          userId,
+          date,
+          steps,
+          source: sourceKind,
+          dataSourceId: picked?.dataStreamId ?? null,
+          locked: 0,
+        })
+        .onConflictDoUpdate({
+          target: [fitnessLogs.userId, fitnessLogs.date],
+          set: { steps, source: sourceKind, dataSourceId: picked?.dataStreamId ?? null },
+        });
     }
-    const sourceLabel = "Google Fit (dokładna liczba z aplikacji)";
+    const sourceLabel = picked ? labelStepSource(picked) : "Google Fit";
     const summarySteps = weekSteps > 0 ? weekSteps : totalSteps;
 
     // ---------- Sen (wymaga zakresu fitness.sleep.read) ----------
@@ -363,4 +487,102 @@ export async function disconnectGoogleFitAction(): Promise<void> {
     .where(and(eq(integrations.userId, user.id), eq(integrations.provider, "google_fit")));
   revalidatePath("/settings");
   redirect("/settings?saved=1");
+}
+
+async function googleFitAccess(userId: number): Promise<{ access: string } | { error: string }> {
+  const [integration] = await db
+    .select()
+    .from(integrations)
+    .where(and(eq(integrations.userId, userId), eq(integrations.provider, "google_fit")))
+    .limit(1);
+  if (!integration?.accessToken) return { error: "Najpierw połącz Google Fit (Ustawienia → Integracje)." };
+  let access = integration.accessToken;
+  if (integration.refreshToken) {
+    try {
+      access = await refreshGoogleToken(integration.refreshToken);
+      await db.update(integrations).set({ accessToken: access }).where(eq(integrations.id, integration.id));
+    } catch {
+      return { error: "Nie udało się odświeżyć tokenu Google — połącz Google Fit ponownie." };
+    }
+  }
+  return { access };
+}
+
+export type StepSourceOption = { id: string; label: string; score: number };
+
+export async function listGoogleFitStepSourcesAction(): Promise<{
+  error?: string;
+  sources?: StepSourceOption[];
+  selected?: string | null;
+}> {
+  const user = await requireUser();
+  const token = await googleFitAccess(user.id);
+  if ("error" in token) return { error: token.error };
+  const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, user.id)).limit(1);
+  const sources = await listStepSources(token.access);
+  const ranked = [...sources].sort((a, b) => scoreStepSource(b) - scoreStepSource(a));
+  return {
+    sources: ranked.map((s) => ({ id: s.dataStreamId, label: labelStepSource(s), score: scoreStepSource(s) })),
+    selected: settings?.stepsSourceId ?? pickStepSource(sources, settings?.stepsSourceId)?.dataStreamId ?? null,
+  };
+}
+
+export async function saveStepsSourceAction(
+  dataSourceId: string,
+  tzOffsetMin = 0,
+): Promise<{ ok: boolean; message: string }> {
+  const user = await requireUser();
+  const id = dataSourceId.trim();
+  await db
+    .insert(userSettings)
+    .values({ userId: user.id, stepsSourceId: id || null })
+    .onConflictDoUpdate({
+      target: userSettings.userId,
+      set: { stepsSourceId: id || null, updatedAt: new Date() },
+    });
+  const result = await performGoogleFitSync(user.id, tzOffsetMin);
+  revalidatePath("/dashboard");
+  revalidatePath("/settings");
+  if (result.error) return { ok: false, message: result.error };
+  return { ok: true, message: result.summary ?? "Zapisano źródło kroków." };
+}
+
+export async function saveStepsOverrideAction(
+  ymd: string,
+  steps: number,
+  tzOffsetMin = 0,
+): Promise<{ ok: boolean; message: string }> {
+  const user = await requireUser();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return { ok: false, message: "Nieprawidłowa data." };
+  const value = Math.round(Number(steps));
+  if (!Number.isFinite(value) || value < 0 || value > 250000) return { ok: false, message: "Podaj liczbę kroków od 0 do 250 000." };
+  const rows = await db.select().from(fitnessLogs).where(eq(fitnessLogs.userId, user.id));
+  const hit = rows.find((row) => ymdFromMillis(row.date.getTime(), tzOffsetMin) === ymd);
+  if (hit) {
+    await db
+      .update(fitnessLogs)
+      .set({ steps: value, locked: 1, source: "manual" })
+      .where(eq(fitnessLogs.id, hit.id));
+  } else {
+    await db.insert(fitnessLogs).values({
+      userId: user.id,
+      date: noonFromYmd(ymd, tzOffsetMin),
+      steps: value,
+      source: "manual",
+      locked: 1,
+    });
+  }
+  revalidatePath("/dashboard");
+  return { ok: true, message: `Zapisano ${value.toLocaleString("pl-PL")} kroków. Synchronizacja nie nadpisze tego dnia.` };
+}
+
+export async function unlockStepsAction(ymd: string, tzOffsetMin = 0): Promise<{ ok: boolean; message: string }> {
+  const user = await requireUser();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return { ok: false, message: "Nieprawidłowa data." };
+  const rows = await db.select().from(fitnessLogs).where(eq(fitnessLogs.userId, user.id));
+  const hit = rows.find((row) => ymdFromMillis(row.date.getTime(), tzOffsetMin) === ymd);
+  if (!hit) return { ok: false, message: "Brak wpisu na ten dzień." };
+  await db.update(fitnessLogs).set({ locked: 0 }).where(eq(fitnessLogs.id, hit.id));
+  revalidatePath("/dashboard");
+  return { ok: true, message: "Odblokowano. Następna synchronizacja może nadpisać ten dzień." };
 }

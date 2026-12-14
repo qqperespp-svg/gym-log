@@ -825,6 +825,22 @@ async function runSchemaSync(): Promise<void> {
       "exercise_definitions.setup_photo",
       sql`ALTER TABLE exercise_definitions ADD COLUMN IF NOT EXISTS setup_photo text`,
     ],
+    [
+      "fitness_logs.source",
+      sql`ALTER TABLE fitness_logs ADD COLUMN IF NOT EXISTS source varchar(32) NOT NULL DEFAULT 'google_fit'`,
+    ],
+    [
+      "fitness_logs.data_source_id",
+      sql`ALTER TABLE fitness_logs ADD COLUMN IF NOT EXISTS data_source_id text`,
+    ],
+    [
+      "fitness_logs.locked",
+      sql`ALTER TABLE fitness_logs ADD COLUMN IF NOT EXISTS locked integer NOT NULL DEFAULT 0`,
+    ],
+    [
+      "user_settings.steps_source_id",
+      sql`ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS steps_source_id text`,
+    ],
   ];
 
   for (const [label, statement] of steps) {

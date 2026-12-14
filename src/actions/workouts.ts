@@ -5,7 +5,7 @@ import { exerciseDefinitions, exerciseSets, exercises, workouts } from "@/db/sch
 import { ensureExerciseDefinition } from "@/actions/exercises";
 import { requireUser } from "@/lib/auth";
 import { isFlagOn } from "@/lib/utils";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -738,4 +738,28 @@ export async function cloneWorkoutAction(workoutId: number): Promise<void> {
   revalidatePath("/exercises");
   revalidatePath("/micha");
   redirect(`/workouts/${cloneId}/session`);
+}
+
+/** Zmienia kolejność ćwiczeń w już otwartej sesji. */
+export async function reorderSessionExercisesAction(
+  workoutId: number,
+  orderedIds: number[],
+): Promise<{ error: string } | { ok: true }> {
+  const user = await requireUser();
+  const workout = await ownedWorkout(workoutId, user.id);
+  if (!workout) return { error: "Nie znaleziono treningu." };
+  const ids = orderedIds.filter((id) => Number.isInteger(id) && id > 0);
+  if (ids.length < 2) return { ok: true };
+  const existing = await db
+    .select({ id: exercises.id })
+    .from(exercises)
+    .where(and(eq(exercises.workoutId, workoutId), inArray(exercises.id, ids)));
+  if (existing.length !== ids.length) return { error: "Niektóre ćwiczenia nie należą do tej sesji." };
+  await db.transaction(async (tx) => {
+    for (const [position, id] of ids.entries()) {
+      await tx.update(exercises).set({ position }).where(eq(exercises.id, id));
+    }
+  });
+  revalidatePath(`/workouts/${workoutId}/session`);
+  return { ok: true };
 }

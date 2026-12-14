@@ -5,7 +5,9 @@ import { useActionState, useCallback, useMemo, useRef, useState } from "react";
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
   Circle,
   CloudUpload,
   Dumbbell,
@@ -94,6 +96,7 @@ export function WorkoutSession({
   removeSet,
   addExercise,
   replaceExercise,
+  reorderExercises,
   workoutId,
   initial,
   initialWorkoutNotes,
@@ -123,6 +126,7 @@ export function WorkoutSession({
     exerciseId: number,
     input: { name: string; sets?: number; reps?: number; weight?: number; restSeconds?: number },
   ) => Promise<{ error: string } | { exercise: ExerciseRow }>;
+  reorderExercises?: (orderedIds: number[]) => Promise<{ error: string } | { ok: true }>;
   workoutId: number;
   initial: ExerciseRow[];
   initialWorkoutNotes?: string;
@@ -139,6 +143,7 @@ export function WorkoutSession({
     currentName?: string;
   } | null>(null);
   const [exerciseDraft, setExerciseDraft] = useState({ name: "", sets: "3", reps: "", weight: "" });
+  const [reorderBusy, setReorderBusy] = useState(false);
   const saveSeq = useRef(0);
   const notesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const allSets = items.flatMap((item) => item.sets);
@@ -310,6 +315,32 @@ export function WorkoutSession({
     }
   };
 
+  const moveExercise = async (index: number, dir: -1 | 1) => {
+    if (!reorderExercises || reorderBusy) return;
+    const next = index + dir;
+    if (next < 0 || next >= items.length) return;
+    const copy = [...items];
+    const a = copy[index]!;
+    const b = copy[next]!;
+    copy[index] = b;
+    copy[next] = a;
+    const previous = items;
+    setItems(copy);
+    setReorderBusy(true);
+    try {
+      const result = await reorderExercises(copy.map((item) => item.id));
+      if ("error" in result) {
+        setItems(previous);
+        setSaveState({ status: "error", message: result.error });
+      }
+    } catch {
+      setItems(previous);
+      setSaveState({ status: "error", message: "Nie udało się zmienić kolejności." });
+    } finally {
+      setReorderBusy(false);
+    }
+  };
+
   return (
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="sessionData" value={JSON.stringify(allSets)} />
@@ -454,11 +485,33 @@ export function WorkoutSession({
 
       {items.map((exercise, exerciseIndex) => (
         <section key={exercise.id} className="panel overflow-hidden">
-          <div className="flex items-center gap-4 border-b border-white/[.06] p-5 sm:px-6">
-            <span className="grid size-10 place-items-center rounded-xl bg-lime-400/10 text-lime-400">
+          <div className="flex items-center gap-3 border-b border-white/[.06] p-4 sm:gap-4 sm:p-5 sm:px-6">
+            {reorderExercises && items.length > 1 ? (
+              <div className="flex shrink-0 flex-col">
+                <button
+                  type="button"
+                  onClick={() => void moveExercise(exerciseIndex, -1)}
+                  disabled={reorderBusy || exerciseIndex === 0}
+                  className="icon-button size-8 disabled:opacity-25"
+                  aria-label="Przesuń ćwiczenie wyżej"
+                >
+                  <ChevronUp size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void moveExercise(exerciseIndex, 1)}
+                  disabled={reorderBusy || exerciseIndex === items.length - 1}
+                  className="icon-button size-8 disabled:opacity-25"
+                  aria-label="Przesuń ćwiczenie niżej"
+                >
+                  <ChevronDown size={16} />
+                </button>
+              </div>
+            ) : null}
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lime-400/10 text-lime-400">
               <Dumbbell size={19} />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-[10px] font-black uppercase tracking-[.18em] text-slate-600">
                 Ćwiczenie {exerciseIndex + 1}
               </p>

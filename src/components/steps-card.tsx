@@ -169,11 +169,14 @@ export function StepsCard({ logs }: { logs: FitnessLog[] }) {
   }
 
   async function openSources() {
-    setSourceOpen((v) => !v);
-    if (sources) return;
-    const res = await listGoogleFitStepSourcesAction();
+    const next = !sourceOpen;
+    setSourceOpen(next);
+    if (!next) return;
+    setSources(null);
+    const res = await listGoogleFitStepSourcesAction(tzOffset());
     if (res.error) {
       flash(false, res.error);
+      setSourceOpen(false);
       return;
     }
     setSources(res.sources ?? []);
@@ -302,9 +305,9 @@ export function StepsCard({ logs }: { logs: FitnessLog[] }) {
       </div>
 
       {sourceOpen ? (
-        <div className="mt-3 max-h-48 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-2">
+        <div className="mt-3 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-2">
           <p className="px-2 pb-1 text-[11px] leading-4 text-slate-500">
-            Wybierz to samo źródło co w Mi Fitness — Google Fit często dodaje kroki z telefonu.
+            Na górze jest pełny odczyt z Mi Fitness (maksimum z zegarka, bez telefonu). Liczba po prawej to dzisiejsze kroki.
           </p>
           {sources == null ? (
             <p className="px-2 py-3 text-center text-xs text-slate-500">Wczytywanie źródeł…</p>
@@ -317,12 +320,17 @@ export function StepsCard({ logs }: { logs: FitnessLog[] }) {
                 type="button"
                 disabled={saving}
                 onClick={() => pickSource(s.id)}
-                className={`flex w-full items-start rounded-lg px-2.5 py-2 text-left text-xs font-bold ${
-                  s.id === selectedSource ? "bg-lime-400/15 text-lime-200" : "text-slate-300 hover:bg-white/[.06]"
+                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold ${
+                  s.id === selectedSource
+                    ? "bg-lime-400/15 text-lime-200"
+                    : s.today > 0
+                      ? "text-slate-300 hover:bg-white/[.06]"
+                      : "text-slate-600 hover:bg-white/[.04]"
                 }`}
               >
-                {s.id === selectedSource ? <Lock size={12} className="mt-0.5 mr-2 shrink-0" /> : null}
-                <span className="min-w-0">{s.label}</span>
+                {s.id === selectedSource ? <Lock size={12} className="shrink-0" /> : null}
+                <span className="min-w-0 flex-1 leading-4">{s.label}</span>
+                <span className="shrink-0 tabular-nums text-[11px]">{s.today.toLocaleString("pl-PL")}</span>
               </button>
             ))
           )}
@@ -377,8 +385,8 @@ export function StepsCard({ logs }: { logs: FitnessLog[] }) {
 
       {hasSyncHistory && (
         <p className="mt-4 border-t border-white/[.05] pt-3 text-[11px] leading-4 text-slate-500">
-          Domyślnie bierzemy kroki z Mi Fitness / Xiaomi, nie z estymaty Google Fit (ta często dolicza telefon).
-          Jeśli liczby dalej się rozjeżdżają, wpisz je ręcznie — taki dzień nie zostanie nadpisany przy synchronizacji.
+          Czytamy surowe dane z zegarka Xiaomi (nie estymatę Google Fit i nie kroki z telefonu).
+          Jeśli nadal się rozjeżdża z Mi Fitness, wpisz liczbę ręcznie — synchronizacja jej nie nadpisze.
         </p>
       )}
     </div>
